@@ -111,6 +111,84 @@ async function patchRecords(db,section,change,actor) {
   return json({error:'Shared records are busy. Retry after loading the latest version.'},409);
 }
 
+const taskRoles = {
+  sku:['owner','inventory'],pickup:['owner','inventory'],shipment:['owner','inventory','finance'],payout:['owner','finance']
+};
+const taskTitles = {
+  sku:'Match marketplace SKU',pickup:'Resolve Houston pickup conflict',
+  shipment:'Prepare shipment',payout:'Review payout discrepancy'
+};
+function activeTasks(inventory,finance) {
+  const tasks = new Map();
+  const received = new Map();
+  for (const payout of finance.payouts) received.set(payout.key,(received.get(payout.key) ?? 0)+payout.amount);
+  const holds = new Map();
+  for (const row of inventory.filter(held)) {
+    const sku = normalizedSku(row);
+    if (sku && !holds.has(sku)) holds.set(sku,row);
+  }
+  for (const order of finance.orders) {
+    const add = (kind,due = '',target = order.key) => {
+      const id = JSON.stringify([kind,order.key,target]);
+      tasks.set(id,{id,kind,target,product:order.product,platform:order.platform,due});
+    };
+    const sku = normalizedSku(order);
+    const status = order.fulfillment || (order.platform === 'Craigslist' ? 'pickup' : 'pack');
+    if (order.importedSku && !sku && status !== 'cancelled') add('sku');
+    if (sku && holds.has(sku) && !['cancelled','pickup','scheduled','pickedUp'].includes(status)) {
+      const row = holds.get(sku);
+      add('pickup',row.pickupAt?.slice(0,10) || row.holdUntil?.slice(0,10),row.id);
+    }
+    if (status === 'pack' && (!order.importedSku || sku)) add('shipment',order.fulfillBy);
+    const balance = order.gross-order.fees-order.withheld-order.refunds-(received.get(order.key) ?? 0);
+    if (order.csvFeesPending || balance) add('payout');
+  }
+  return tasks;
+}
+async function operationsEndpoint(request,env,url,role) {
+  const db = env.DB;
+  const snapshot = await db.prepare("SELECT section,revision,payload FROM shared_records WHERE section IN ('inventory','finance') OR section LIKE 'task:%'").bind().all();
+  const sets = new Map(snapshot.results.map(row => [row.section,row]));
+  const value = (section,fallback) => sets.has(section) ? JSON.parse(sets.get(section).payload) : fallback;
+  const active = activeTasks(value('inventory',[]),value('finance',{orders:[],payouts:[]}));
+  const visible = task => taskRoles[task.kind]?.includes(role);
+  if (request.method === 'GET') {
+    const rows = [...active.values()].filter(visible).map(task => {
+      const saved = sets.get('task:'+task.id);
+      return {...task,title:taskTitles[task.kind],revision:saved?.revision ?? 0,
+        assignee:'',status:'Open',history:[],...(saved ? JSON.parse(saved.payload) : {}),...task};
+    });
+    for (const saved of snapshot.results.filter(row => row.section.startsWith('task:'))) {
+      const task = JSON.parse(saved.payload);
+      if (!active.has(task.id) && visible(task)) rows.push({...task,title:taskTitles[task.kind],revision:saved.revision,status:'Resolved'});
+    }
+    return json({tasks:rows});
+  }
+  if (request.method !== 'PATCH') return json({error:'Method not allowed'},405);
+  if (request.headers.get('Origin') !== url.origin || !request.headers.get('Content-Type')?.startsWith('application/json')) {
+    return json({error:'Submit from the dashboard.'},403);
+  }
+  const raw = await request.text();
+  if (raw.length > 4000) return json({error:'Task update is too large.'},413);
+  let change;
+  try { change = JSON.parse(raw); } catch { return json({error:'Invalid task update.'},400); }
+  const {id,assignee,status,revision} = change ?? {};
+  if (typeof id !== 'string' || typeof assignee !== 'string' || assignee.length > 100 ||
+      !['Open','In progress'].includes(status) || !Number.isSafeInteger(revision)) return json({error:'Invalid task update.'},400);
+  const task = active.get(id);
+  if (!task) return json({error:'This task is no longer open. Refresh the queue.'},409);
+  if (!visible(task)) return json({error:'This task is outside your role.'},403);
+  const section = 'task:'+id;
+  const current = sets.get(section);
+  if ((current?.revision ?? 0) !== revision) return json({error:'A teammate updated this task. Refresh the queue.'},409);
+  const history = current ? JSON.parse(current.payload).history : [];
+  const event = {at:new Date().toISOString(),actor:request.headers.get('oai-authenticated-user-id'),assignee:assignee.trim(),status};
+  const payload = JSON.stringify({...task,assignee:event.assignee,status,history:[event,...history].slice(0,30)});
+  const statement = writeSection(db,{section,current,revision:revision+1,payload,event:null,financeRevision:null});
+  if (!(await statement.run()).meta.changes) return json({error:'A teammate updated this task. Refresh the queue.'},409);
+  return json({saved:true});
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -124,6 +202,10 @@ export default {
       const [section,action,...extra] = url.pathname.slice('/api/shared/'.length).split('/');
       if (extra.length || (action && (action !== 'history' || !patchable(section)))) return json({error:'Not found'},404);
       if (section === 'session' && request.method === 'GET') return json({role,sections:permissions[role]});
+      if (section === 'operations' && !action) {
+        if (!env.DB) return json({error:'Shared database is not available.'},503);
+        return await operationsEndpoint(request,env,url,role);
+      }
       if (!permissions[role].includes(section)) return json({error:'This section is outside your role.'},403);
       if (!env.DB) return json({error:'Shared database is not available.'},503);
       if (action === 'history') {

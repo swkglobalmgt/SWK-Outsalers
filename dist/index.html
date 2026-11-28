@@ -129,7 +129,7 @@ main{padding:16px}.workspace-heading{gap:9px}
 <article class="card"><h3>SWK Outsellers sales</h3><p>Products by recorded non-cancelled orders in the last 30 days. Counts are orders. Refunded orders are labeled.</p><ol id="ownLeaderboard"></ol><p id="ownRankEmpty"></p></article>
 <article class="card"><h3>Sourcing priority</h3><p>Ranks candidates with recent confirmed sales and profit at or above target by estimated profit × sales ÷ (sales + active listings). Check availability and condition before buying.</p><ol id="buyLeaderboard"></ol><p id="buyRankEmpty"></p></article>
 </div></section>
-<section class="agents" id="operations"><h2>Operations Queue</h2>
+<section class="agents" id="operations"><h2>Operations Queue</h2><section id="sharedTasks" hidden><h3>Shared handoffs</h3><p>Tasks are created from shared inventory and orders. Correct the source record to resolve a task.</p><button type="button" id="refreshTasks">Refresh shared tasks</button><p id="taskStatus" role="status"></p><div class="agentgrid" id="taskCards"></div></section>
 <p id="operationsSummary" role="status"></p>
 <div class="scroll" tabindex="0" aria-label="Operations tasks"><table><thead><tr><th>Task</th><th>Owner</th><th>Due</th><th>Record</th></tr></thead><tbody id="operationsRows"></tbody></table></div></section>
 <section class="agents" id="agents"><h2>Agents</h2><p>Run an agent on demand. Each uses this browser's watchlist and records its latest result below.</p><div class="agentgrid" id="agentgrid"></div><details><summary>Agent activity</summary><ol class="agentlog" id="agentlog"></ol><p id="noactivity">No runs yet.</p></details></section><section class="agents" id="localSales"><h2>Houston Local Sales</h2><p>Warehouse pickup by appointment in Houston, TX.</p>
@@ -2513,6 +2513,78 @@ const sharedLoad = byId('sharedLoad');
 const sharedSave = byId('sharedSave');
 const revisions = new Map();
 let syncing = false;
+let tasksAvailable = false;
+let taskRefresh = 0;
+const taskStatus = message => { byId('taskStatus').textContent = message; };
+async function refreshSharedTasks() {
+  if (!tasksAvailable) return;
+  const version = ++taskRefresh;
+  try {
+    const {tasks} = await sharedRequest('operations');
+    if (version !== taskRefresh) return;
+    taskStatus(tasks.length ? tasks.filter(row => row.status !== 'Resolved').length+' open shared tasks.' : 'No shared tasks.');
+    byId('taskCards').replaceChildren(...tasks.map(task => {
+      const card = document.createElement('article');
+      card.className = 'card';
+      const heading = document.createElement('h3');
+      heading.textContent = task.title;
+      const details = document.createElement('p');
+      details.textContent = [task.product,task.platform,task.due && 'Due '+task.due,task.status].filter(Boolean).join(' · ');
+      card.append(heading,details);
+      if (task.status !== 'Resolved') {
+        const form = document.createElement('form');
+        const label = document.createElement('label');
+        label.textContent = 'Assignee';
+        const assignee = document.createElement('input');
+        assignee.maxLength = 100;
+        assignee.value = task.assignee;
+        label.append(assignee);
+        const status = document.createElement('select');
+        status.setAttribute('aria-label','Task status');
+        for (const value of ['Open','In progress']) status.add(new Option(value,value));
+        status.value = task.status;
+        const button = document.createElement('button');
+        button.textContent = 'Save task';
+        form.append(label,status,button);
+        form.onsubmit = async event => {
+          event.preventDefault();
+          button.disabled = true;
+          try {
+            await sharedRequest('operations',{id:task.id,revision:task.revision,assignee:assignee.value,status:status.value},'PATCH');
+            await refreshSharedTasks();
+          } catch (error) { taskStatus(error.message); }
+          finally { button.disabled = false; }
+        };
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.textContent = 'Open record';
+        open.onclick = () => {
+          const row = task.kind === 'pickup' ? records.find(item => item.id === task.target) :
+            finance.orders.find(order => order.key === task.target);
+          if (row) return task.kind === 'pickup' ? openEditor(row) : editOrder(row);
+          taskStatus('Load the corresponding inventory or order records from Shared records if your role allows it.');
+        };
+        card.append(form,open);
+      }
+      if (task.history.length) {
+        const history = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = 'Assignment history';
+        history.append(summary);
+        for (const entry of task.history) {
+          const line = document.createElement('p');
+          line.textContent = [new Date(entry.at).toLocaleString(),entry.actor,entry.assignee || 'Unassigned',entry.status].join(' · ');
+          history.append(line);
+        }
+        card.append(history);
+      }
+      return card;
+    }));
+  } catch (error) { if (version === taskRefresh) taskStatus(error.message); }
+}
+byId('refreshTasks').onclick = refreshSharedTasks;
+window.addEventListener('hashchange',() => { if (location.hash === '#operations') refreshSharedTasks(); });
+
 const directSections = new Set();
 let directQueue = Promise.resolve();
 let directPending = 0;
@@ -2644,6 +2716,9 @@ if (testMode) {
   byId('sharedNav').hidden = true;
 } else {
   sharedRequest('session').then(({role,sections}) => {
+    tasksAvailable = true;
+    byId('sharedTasks').hidden = false;
+    if (location.hash === '#operations') refreshSharedTasks();
     for (const name of sections) sharedPicker.add(new Option(sharedSections[name].label,name));
     sharedStatus('Signed in as '+role+'. Select a section to load shared records.');
     sharedButtons();
