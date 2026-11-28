@@ -1,10 +1,60 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SWK Outsellers | Demand Dashboard</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
-.agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}.brand-line{display:inline-block;margin-left:1rem;font-weight:500;letter-spacing:.01em;color:#d2e0ff}@media(max-width:520px){.brand-line{display:block;margin:.25rem 0 0}}</style>
-<header>SWK Outsellers <span class="brand-line">Look What We Found.</span></header><main>
-<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#social">Social</a><a href="#foundDrops">Found Drops</a><a href="#customers">Customers</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#vendors">Vendors</a><a href="#marketplaces">Marketplaces</a><a href="#ebayCsv">Order Imports</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
-<p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
+.agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}.brand-line{display:inline-block;margin-left:1rem;font-weight:500;letter-spacing:.01em;color:#d2e0ff}@media(max-width:520px){.brand-line{display:block;margin:.25rem 0 0}}:root{--ink:#132235;--muted:#506174;--line:#dce5eb;--paper:#fff;--canvas:#edf2f5;--accent:#09694f;--sidebar:#102821}
+body{background:var(--canvas);color:var(--ink);font-family:Inter,system-ui,-apple-system,sans-serif}
+body>header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;background:var(--sidebar);padding:12px 24px;min-height:66px;letter-spacing:0}
+.brand-symbol{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#b6f5d8;color:#112c23;font-weight:850;flex:none}
+.brand-line{color:#a9c6b8;margin-left:.65rem;font-size:.9rem}
+#workspaceShell{display:grid;grid-template-columns:228px minmax(0,1fr);min-height:calc(100vh - 66px)}
+#workspaceNav{padding:22px 16px;background:#f8fbfc;border-right:1px solid var(--line);position:sticky;top:66px;height:calc(100dvh - 66px);overflow:auto}
+#workspaceNav p{margin:16px 8px 6px;font-size:.82rem;font-weight:750;color:#475d58}
+#workspaceNav a{display:block;padding:8px 10px;margin:2px 0;border-radius:8px;color:#233c35;text-decoration:none;font-weight:650;font-size:.92rem}
+#workspaceNav a:hover,#workspaceNav a[aria-current="page"]{background:#d9eee5;color:#064d37}
+#menuToggle{display:none}
+main{max-width:none;width:100%;min-width:0;padding:clamp(16px,3vw,38px)}
+.workspace-heading{margin:0 0 20px;align-items:baseline}
+.workspace-heading h1{font-size:clamp(1.75rem,4vw,2.65rem);line-height:1.12}
+.workspace-heading .tools{margin:0}
+.primary{background:var(--accent);border-color:var(--accent)}
+button,input,select,textarea{border-color:#acbbc4}
+button:not(:disabled):hover{box-shadow:0 0 0 2px #a7c9b9}
+section,details,.card{border-color:var(--line);border-radius:12px}
+main>section{box-shadow:0 5px 18px #10282108;margin-top:14px;scroll-margin-top:85px}
+main>section[hidden],.workspace-off{display:none!important}
+main>section>h2{font-size:1.35rem}
+#overviewPage{border:0;padding:0;background:transparent;box-shadow:none}
+.overview-hero{background:linear-gradient(112deg,#102c25 0%,#15533e 75%,#24775a 100%);color:#f4fff9;border-radius:16px;padding:clamp(20px,4vw,38px);display:grid;gap:12px}
+.overview-hero h2{font-size:clamp(1.7rem,4vw,2.65rem);letter-spacing:-.045em;margin:0}
+.overview-hero p{color:#d4ece0;margin:0}
+.overview-hero a{color:#0d4431;background:#d8f7e9;text-decoration:none;font-weight:750;padding:9px 13px;border-radius:8px}
+.overview-hero .tools{margin:5px 0 0}
+.overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.overview-list{list-style:none;padding:0;margin:0}
+.overview-list li{border-top:1px solid var(--line);padding:11px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.overview-list button{background:#f1f7f3;text-align:left}
+.overview-list small{display:block;color:var(--muted);margin-top:4px}
+#overviewChannels label{display:flex;justify-content:space-between;gap:8px;font-weight:650}
+#overviewChannels meter{width:100%;height:12px;accent-color:var(--accent)}
+#overviewChannels div{margin-bottom:10px}
+#workspaceMode{font-size:.86rem;font-weight:700;color:#314d43}
+.scroll{border:1px solid var(--line);border-radius:9px}
+th{background:#edf4f1;text-transform:none}
+#notice:empty{display:none}
+@media(max-width:760px){
+body>header{padding:10px 14px}.brand-line{display:none}#menuToggle{display:inline-block;margin-left:auto}
+#workspaceShell{display:block}#workspaceNav{display:none;position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+#workspaceNav.open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
+main{padding:16px}.workspace-heading{gap:9px}
+}
+</style>
+<header><span class="brand-symbol" aria-hidden="true">SWK</span><strong>SWK Outsellers</strong><span class="brand-line">Look What We Found.</span><button id="menuToggle" type="button" aria-expanded="false" aria-controls="workspaceNav">Menu</button></header>
+<div id="workspaceShell"><nav id="workspaceNav" aria-label="Dashboard workspaces"><div><p>Workspace</p><a href="#overviewPage">Overview</a><a href="#operations">Operations</a><a href="#agents">Agents</a></div><div><p>Inventory</p><a href="#watchlist">Watchlist</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#vendors">Vendors</a><a href="#topSellers">Top Sellers</a></div><div><p>Sales</p><a href="#marketplaces">Marketplaces</a><a href="#ebayCsv">Order Imports</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a href="#finance">Orders & payouts</a></div><div><p>Customers & marketing</p><a href="#customers">Customers</a><a href="#support">Support Queue</a><a href="#foundDrops">Found Drops</a><a href="#social">Social</a></div><div><p>Settings</p><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#testControls" id="testNav" hidden>Test scenarios</a></div></nav><main>
+<div class="top workspace-heading"><h1 id="pageTitle" tabindex="-1">Overview</h1><div class="tools"><span id="workspaceMode"></span><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
+<p id="notice" role="alert" hidden></p>
+<section id="overviewPage"><div class="overview-hero"><h2>Run your resale operation</h2><p id="overviewSummary"></p><div class="tools"><a href="#operations">Open Operations</a><a href="#buying">Review buying queue</a><a href="#localSales">Houston pickups</a></div></div>
+<div class="stats" id="overviewMetrics"></div>
+<div class="overview-grid"><article class="card"><h3>Needs attention</h3><ul class="overview-list" id="overviewTasks"></ul></article><article class="card"><h3>Orders by marketplace</h3><p>From loaded, non-cancelled orders</p><div id="overviewChannels"></div></article></div></section>
 <section id="testControls" hidden><h2>Test Mode</h2><p>Records here are simulated and stored separately from your business records.</p>
 <div class="tools"><label>Scenario <select id="scenario"><option value="cross">Cross-listed eBay sale</option><option value="cancel">Buyer cancellation</option><option value="return">Buyer return</option><option value="partial">Partial marketplace payout</option></select></label><button id="loadDemo" type="button">Load scenario</button></div><p id="scenarioStatus" role="status"></p></section>
 <section id="ebayCsv"><h2>Marketplace Order Imports</h2>
@@ -25,7 +75,7 @@
 <p>Load shared inventory or finance to enable direct saves for item and order edits. Publish initial browser records, payouts, and other sections manually.</p>
 <div class="tools"><label>Section <select id="sharedSection"></select></label><button id="sharedLoad" type="button" disabled>Load shared records</button><button id="sharedSave" type="button" disabled>Publish local changes</button></div><p role="status" id="sharedStatus">Checking access…</p><button id="sharedHistory" type="button" disabled>Load change history</button><ol id="sharedHistoryRows"></ol></section>
 <div class="stats" id="stats"></div>
-<section><h2>Product watchlist</h2><div class="tools"><input id="query" type="search" placeholder="Search products or categories" aria-label="Search products or categories"><select id="market" aria-label="Filter by marketplace"><option value="">All marketplaces</option></select><select id="sort" aria-label="Sort records"><option value="date">Latest observation</option><option value="sold">Most 30-day sales</option><option value="ratio">Highest sales per active listing</option><option value="profit">Highest net profit</option></select><button id="export">Export CSV</button></div><div class="scroll" tabindex="0" aria-label="Watchlist table"><table><thead><tr><th>Product</th><th>Marketplace</th><th>Observed</th><th>Sold / 30d</th><th>Active</th><th>Sales / active</th><th>Sold price</th><th>Net profit</th><th>Max buy</th><th>Source</th><th>Record</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty"></p></section>
+<section id="watchlist"><h2>Product watchlist</h2><div class="tools"><input id="query" type="search" placeholder="Search products or categories" aria-label="Search products or categories"><select id="market" aria-label="Filter by marketplace"><option value="">All marketplaces</option></select><select id="sort" aria-label="Sort records"><option value="date">Latest observation</option><option value="sold">Most 30-day sales</option><option value="ratio">Highest sales per active listing</option><option value="profit">Highest net profit</option></select><button id="export">Export CSV</button></div><div class="scroll" tabindex="0" aria-label="Watchlist table"><table><thead><tr><th>Product</th><th>Marketplace</th><th>Observed</th><th>Sold / 30d</th><th>Active</th><th>Sales / active</th><th>Sold price</th><th>Net profit</th><th>Max buy</th><th>Source</th><th>Record</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty"></p></section>
 <details><summary>Marketplace research links</summary><div class="links" id="links"></div><p>Use comparable listings with the same model, condition, and included accessories. Leave counts blank when the marketplace uses a different measure or keeps counts private.</p></details>
 <details><summary>How the dashboard calculates profit and demand</summary><p>Net profit is the typical sale price minus acquisition cost, fees, seller-paid shipping, and other costs you enter. Max buy subtracts your target profit instead of acquisition cost. Sales per active listing divides observed 30-day sales by the current active count. It can exceed 1 and is unavailable when the active count is zero or unknown. Each row is a dated observation.</p></details>
 <section class="agents" id="vendors"><h2>Vendors</h2>
@@ -149,7 +199,7 @@
 <p id="socialStatus" role="status"></p>
 <label>Calendar month <input id="socialMonth" type="month"></label>
 <div class="scroll" tabindex="0" aria-label="Social publishing calendar"><table><thead><tr><th>Post</th><th>Platform</th><th>Found Drop</th><th>Reviewer</th><th>Publish time</th><th>Status</th><th>Live link</th></tr></thead><tbody id="socialRows"></tbody></table></div>
-<p id="socialEmpty"></p></section></main>
+<p id="socialEmpty"></p></section></main></div>
 <dialog id="editor"><form id="entry"><h2 id="formTitle">Add product</h2><div class="fields">
 <label>Product or model<input name="product" required maxlength="140"></label><label>Category<input name="category" list="categoryOptions" required maxlength="80" placeholder="Tools, games, appliances…"></label>
 <label>Marketplace<select name="platform" required></select></label><label>Observation date<input name="date" type="date" required></label>
@@ -718,6 +768,7 @@ const fulfillmentLabels = {pack:'Ready to pack',shipped:'Shipped',delivered:'Del
   pickup:'Awaiting pickup scheduling',scheduled:'Pickup scheduled',pickedUp:'Picked up',cancelled:'Cancelled'};
 const fulfillmentState = row => row.fulfillment || (row.platform === 'Craigslist' ? 'pickup' : 'pack');
 function editOrder(order) {
+  revealWorkspace('finance');
   if (order.customerId && !Array.from(orderForm.elements.customerId.options).some(option => option.value === order.customerId)) {
     orderForm.elements.customerId.add(new Option('Linked customer unavailable',order.customerId));
   }
@@ -881,6 +932,7 @@ function supportReply(row) {
   return [[reply,...facts].join('\n'), row.state === 'resolved' ? 'Case resolved. Review before reopening.' : action];
 }
 function editSupportCase(row) {
+  revealWorkspace('support');
   if (row.customerId && !Array.from(supportForm.elements.customerId.options).some(option => option.value === row.customerId)) {
     supportForm.elements.customerId.add(new Option('Linked customer unavailable',row.customerId));
   }
@@ -1002,6 +1054,7 @@ function currentOperations() {
 }
 function renderOperations() {
   const tasks = currentOperations();
+  renderOverview(tasks);
   const today = localDate(new Date());
   byId('operationsSummary').textContent = tasks.length ?
     tasks.length + ' open tasks · ' + tasks.filter(task => task.due && task.due < today).length + ' overdue.' :
@@ -1033,6 +1086,7 @@ byId('marketplaceAdd').onclick = () => {
   fields.platform.value = selectedMarketplace;
 };
 byId('marketplaceOrder').onclick = () => {
+  revealWorkspace('finance');
   orderForm.reset();
   orderForm.elements.platform.value = selectedMarketplace;
   orderForm.elements.date.value = localDate(new Date());
@@ -1040,6 +1094,7 @@ byId('marketplaceOrder').onclick = () => {
   orderForm.elements.order.focus();
 };
 byId('marketplaceCase').onclick = () => {
+  revealWorkspace('support');
   byId('newSupport').click();
   supportForm.elements.platform.value = selectedMarketplace;
   byId('supportEditor').open = true;
@@ -1074,6 +1129,7 @@ function renderMarketplace() {
     ['Listings',groups.listings,openEditor,row => [row.product,{active:'Listed',sold:'Sold',closed:'Closed'}[row.listing],mappings.get(categoryName(row.category))].filter(Boolean).join(' · ')],
     ['Orders',groups.orders,editOrder,row => row.order + ' · ' + row.product + ' · ' + fulfillmentLabels[fulfillmentState(row)]],
     ['Payouts',groups.payouts,row => {
+      revealWorkspace('finance');
       payoutForm.elements.key.value = row.key;
       payoutForm.closest('details').open = true;
       payoutForm.elements.ref.focus();
@@ -1417,6 +1473,7 @@ function missedPickup(row,now = new Date()) {
     row.pickupAt < houstonClock.format(now).replace(' ','T');
 }
 function openLocalOrder(row) {
+  revealWorkspace('finance');
   orderForm.reset();
   const order = orderForm.elements;
   for (const name of ['platform','product','category','sku']) order[name].value = row[name];
@@ -2064,6 +2121,104 @@ byId('loadHoustonMock').onclick = () => {
   }
 };
 
+const nav = byId('workspaceNav');
+const menu = byId('menuToggle');
+const pageTitle = byId('pageTitle');
+const workspaceLinks = [...nav.querySelectorAll('a')];
+const testPages = ['testControls','ebayImport','houstonMock'];
+const workspaceItems = [...document.querySelector('main').children].filter(node =>
+  node.matches('section, details, #stats'));
+const linkById = new Map(workspaceLinks.map(link => [link.hash.slice(1),link]));
+function showWorkspace(target,focus = false) {
+  const page = testPages.includes(target) && testMode ? 'testControls' :
+    linkById.has(target) && target !== 'testControls' && (target !== 'sharedRecords' || !testMode) ? target : 'overviewPage';
+  for (const item of workspaceItems) {
+    const supportWatchlist = page === 'watchlist' && item.matches('details, #stats');
+    const testSection = page === 'testControls' && testPages.includes(item.id);
+    item.classList.toggle('workspace-off',item.id !== page && !supportWatchlist && !testSection);
+  }
+  for (const [id,link] of linkById) {
+    if (id === page) link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
+  pageTitle.textContent = linkById.get(page).textContent;
+  menu.setAttribute('aria-expanded','false');
+  nav.classList.remove('open');
+  if (focus) {
+    window.scrollTo(0,0);
+    pageTitle.focus({preventScroll:true});
+    if (testPages.includes(target) && target !== 'testControls') byId(target).scrollIntoView({block:'start'});
+  }
+}
+function revealWorkspace(page) {
+  if (location.hash !== '#'+page) history.pushState(null,'','#'+page);
+  showWorkspace(page);
+}
+menu.onclick = () => menu.setAttribute('aria-expanded',String(nav.classList.toggle('open')));
+window.addEventListener('hashchange',() => showWorkspace(location.hash.slice(1),true));
+nav.addEventListener('click',event => {
+  const link = event.target.closest('a');
+  if (link?.hash === location.hash) showWorkspace(link.hash.slice(1),true);
+});
+byId('testNav').hidden = !testMode;
+byId('workspaceMode').textContent = testMode ? 'Test Mode · simulated records' : 'Business workspace';
+function renderOverview(tasks) {
+  const orders = finance.orders.filter(order => fulfillmentState(order) !== 'cancelled');
+  const pickups = records.filter(row => ['reserved','scheduled'].includes(row.localStatus)).length;
+  const payable = orders.map(reconcile).filter(row => !row.csvFeesPending && row.balance > 0);
+  byId('overviewSummary').textContent = tasks.length ? tasks.length+' tasks need attention.' : 'No open tasks in the loaded records.';
+  const metrics = [['Open tasks',tasks.length,'operations'],['Recorded orders',orders.length,'finance'],
+    ['Houston holds',pickups,'localSales'],['Payouts outstanding',dollars(payable.reduce((total,row) => total+row.balance,0)),'finance']];
+  byId('overviewMetrics').replaceChildren(...metrics.map(([label,value,page]) => {
+    const link = document.createElement('a');
+    link.className = 'card';
+    link.href = '#'+page;
+    const name = document.createElement('span');
+    name.textContent = label;
+    const metric = document.createElement('strong');
+    metric.textContent = value;
+    link.append(name,metric);
+    return link;
+  }));
+  const taskList = byId('overviewTasks');
+  taskList.replaceChildren(...tasks.slice(0,5).map(task => {
+    const row = document.createElement('li');
+    const content = document.createElement('div');
+    content.textContent = task.title;
+    const detail = document.createElement('small');
+    detail.textContent = [task.row.product,task.owner,task.due].filter(Boolean).join(' · ');
+    content.append(detail);
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.textContent = 'Open';
+    open.setAttribute('aria-label','Open '+task.title+' for '+task.row.product);
+    open.onclick = () => task.open(task.row);
+    row.append(content,open);
+    return row;
+  }));
+  if (!tasks.length) {
+    const empty = document.createElement('li');
+    empty.textContent = 'Tasks appear here as orders, holds, and cases need review.';
+    taskList.append(empty);
+  }
+  const channels = byId('overviewChannels');
+  channels.replaceChildren();
+  for (const name of Object.keys(marketplaces)) {
+    const count = orders.filter(row => row.platform === name).length;
+    if (!count) continue;
+    const row = document.createElement('div');
+    const label = document.createElement('label');
+    const meter = document.createElement('meter');
+    meter.max = orders.length;
+    meter.value = count;
+    meter.setAttribute('aria-label',name+' share of loaded orders');
+    label.textContent = name+' · '+count;
+    row.append(label,meter);
+    channels.append(row);
+  }
+  if (!orders.length) channels.textContent = 'No orders recorded yet.';
+}
+showWorkspace(location.hash.slice(1));
 render();
 renderActivity();
 renderFinance();
