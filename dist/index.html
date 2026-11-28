@@ -1080,11 +1080,26 @@ for (const field of [orderForm.elements.sku,orderForm.elements.platform]) field.
   if (category) orderForm.elements.category.value = category;
 });
 for (const name of Object.keys(marketplaces)) mappingForm.elements.platform.add(new Option(name,name));
+const defaultCategories = [
+  'Clothes',
+  ...['Men','Women','Kids - Boys','Kids - Girls'].flatMap(audience => {
+    const path = 'Clothes / ' + audience;
+    return [path,...['Shirts','Pants','Shorts','Formal','Formal / Suits','Undergarments',
+      'Jackets','Boots','Sneakers'].map(type => path + ' / ' + type)];
+  }),
+  'Furniture','Appliances','Power Tools','Auto Parts','Jewelry','Toys','Electronics','Books','Candles',
+  'Household Items',
+  ...['Kitchen','Bathroom','Dining','Bedrooms','Garage','Lawn'].map(area => 'Household Items / ' + area)
+];
 function categoryList(saved,observations,orders) {
   const byName = new Map(saved.map(row => [categoryName(row.name),row]));
   for (const row of [...observations,...orders]) {
     const name = row.category?.trim();
     if (name && !byName.has(categoryName(name))) byName.set(categoryName(name),{name,mappings:{}});
+  }
+  for (const name of defaultCategories) {
+    const key = categoryName(name);
+    if (!byName.has(key)) byName.set(key,{name,mappings:{}});
   }
   return [...byName.values()].sort((a,b) => a.name.localeCompare(b.name));
 }
