@@ -3,13 +3,14 @@
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
 .agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}.brand-line{display:inline-block;margin-left:1rem;font-weight:500;letter-spacing:.01em;color:#d2e0ff}@media(max-width:520px){.brand-line{display:block;margin:.25rem 0 0}}</style>
 <header>SWK Outsellers <span class="brand-line">Look What We Found.</span></header><main>
-<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#social">Social</a><a href="#foundDrops">Found Drops</a><a href="#customers">Customers</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#vendors">Vendors</a><a href="#marketplaces">Marketplaces</a><a href="#ebayCsv">eBay CSV</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
+<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#social">Social</a><a href="#foundDrops">Found Drops</a><a href="#customers">Customers</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#vendors">Vendors</a><a href="#marketplaces">Marketplaces</a><a href="#ebayCsv">Order Imports</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
 <section id="testControls" hidden><h2>Test Mode</h2><p>Records here are simulated and stored separately from your business records.</p>
 <div class="tools"><label>Scenario <select id="scenario"><option value="cross">Cross-listed eBay sale</option><option value="cancel">Buyer cancellation</option><option value="return">Buyer return</option><option value="partial">Partial marketplace payout</option></select></label><button id="loadDemo" type="button">Load scenario</button></div><p id="scenarioStatus" role="status"></p></section>
-<section id="ebayCsv"><h2>eBay Seller Hub CSV</h2>
-<p>Download an order report from Seller Hub and preview it here. Import paid, unshipped, single-item orders. Review fees in Finance before reconciling.</p>
-<label>Order report <input id="ebayCsvFile" type="file" accept=".csv,text/csv"></label>
+<section id="ebayCsv"><h2>Marketplace Order Imports</h2>
+<p>Use an eBay Seller Hub Orders report or download the standard template for any marketplace. Enter one paid order per row, with one physical item per order. Gross USD includes buyer-paid shipping and excludes sales tax.</p>
+<div class="tools"><label>Format <select id="importFormat"><option value="sellerHub">eBay Seller Hub report</option><option value="standard">Standard marketplace CSV</option></select></label><button id="importTemplate" type="button">Download template</button></div>
+<p>Standard fulfillment values: ship, pickup, shipped, delivered, picked_up, cancelled. Use YYYY-MM-DD dates and plain USD amounts.</p><label>Order report <input id="ebayCsvFile" type="file" accept=".csv,text/csv"></label>
 <button id="applyEbayCsv" type="button" disabled>Import previewed orders</button>
 <p id="ebayCsvStatus" role="status"></p><ul id="ebayCsvPreview"></ul></section>
 <section id="ebayImport" hidden><h2>Mock eBay order import</h2>
@@ -691,7 +692,7 @@ function reconcile(row) {
   const received = transactions.reduce((total,payout) => total + payout.amount, 0);
   const expected = row.gross - row.fees - row.withheld - row.refunds;
   const balance = expected - received;
-  const status = row.csvFeesPending ? 'Verify eBay fees' : balance === 0 ? 'Reconciled' : !transactions.length && balance > 0
+  const status = row.csvFeesPending ? 'Verify marketplace fees' : balance === 0 ? 'Reconciled' : !transactions.length && balance > 0
     ? 'Missing payout' : balance > 0 ? 'Partial or underpaid' : 'Overpaid or adjustment due';
   const lastTransaction = transactions.reduce((latest,payout) => payout.date > latest ? payout.date : latest, row.date);
   return {...row,expected,received,balance,status,lastTransaction,profit:row.cost == null ? null : received-row.cost-row.shipping};
@@ -755,7 +756,7 @@ function renderFinance() {
     label.onclick = () => editOrder(order);
     tr.insertCell().append(label);
     for (const value of [dollars(row.expected),dollars(row.received),dollars(row.balance),
-      row.csvFeesPending ? 'Verify eBay fees' : row.balance !== 0 ? 'Pending reconciliation' : row.profit == null ? 'Acquisition cost needed' : dollars(row.profit),row.status]) tr.insertCell().textContent = value;
+      row.csvFeesPending ? 'Verify marketplace fees' : row.balance !== 0 ? 'Pending reconciliation' : row.profit == null ? 'Acquisition cost needed' : dollars(row.profit),row.status]) tr.insertCell().textContent = value;
   }
 }
 function saveFinance(next,message) {
@@ -778,7 +779,7 @@ orderForm.onsubmit = event => {
   const previousOrder = finance.orders.find(order => order.key === row.key);
   if (previousOrder?.importedSku) {
     row.importedSku = previousOrder.importedSku;
-    if (previousOrder.csvFeesPending && !confirm('Confirm the fees, shipping deductions, and refunds entered for this eBay order are correct.')) return;
+    if (previousOrder.csvFeesPending && !confirm('Confirm the fees, shipping deductions, and refunds entered for this order are correct.')) return;
     if (row.sku && !records.some(item => item.sku?.toLowerCase() === row.sku.toLowerCase())) {
       return financeStatus('Choose an Inventory ID that exists in the watchlist or leave it blank for review.');
     }
@@ -918,9 +919,9 @@ function operationsTasks(through) {
     const state = fulfillmentState(order);
     const sku = order.sku?.toLowerCase();
     if (order.importedSku && !sku && state !== 'cancelled') {
-      add('Match eBay SKU ' + order.importedSku,'Inventory & Repricing',order,editOrder);
+      add('Match ' + order.platform + ' SKU · ' + order.importedSku,'Inventory & Repricing',order,editOrder);
     }
-    if (order.platform === 'eBay' && sku && state !== 'cancelled') {
+    if (sku && !['cancelled','pickup','scheduled','pickedUp'].includes(state)) {
       for (const item of records.filter(row => row.sku?.toLowerCase() === sku && ['reserved','scheduled'].includes(row.localStatus))) {
         add('Resolve Houston pickup conflict','Local Sales & Warehouse Manager',item,openEditor,item.pickupAt?.slice(0,10));
       }
@@ -1557,6 +1558,50 @@ function ebayReportOrders(text) {
   }
   return {orders,skipped};
 }
+const standardColumns = ['marketplace','order_id','product','sku','sale_date','gross_usd','fulfillment','due_date','category'];
+function standardReportOrders(text) {
+  const [header,...lines] = parseEbayCsv(text.replace(/^\uFEFF/,''));
+  const columns = (header ?? []).map(value => value.trim().toLowerCase());
+  if (standardColumns.slice(0,7).some(name => !columns.includes(name)) || new Set(columns).size !== columns.length) {
+    throw new Error('Use the standard CSV template with its original column names.');
+  }
+  const parsed = lines.filter(row => row.some(value => value.trim())).map(line =>
+    Object.fromEntries(columns.map((column,index) => [column,line[index]?.trim() || ''])));
+  const platformByName = new Map(Object.keys(marketplaces).map(name => [name.toLowerCase(),name]));
+  const orderCounts = new Map();
+  for (const row of parsed) {
+    const key = JSON.stringify([row.marketplace.toLowerCase(),row.order_id]);
+    orderCounts.set(key,(orderCounts.get(key) ?? 0)+1);
+  }
+  const isoDate = value => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === value;
+  };
+  const stages = {ship:'pack',pickup:'pickup',shipped:'shipped',delivered:'delivered',picked_up:'pickedUp',cancelled:'cancelled'};
+  const orders = [], skipped = [];
+  for (const row of parsed) {
+    const platform = platformByName.get(row.marketplace.toLowerCase());
+    const fulfillment = Object.hasOwn(stages,row.fulfillment) ? stages[row.fulfillment] : '';
+    const key = JSON.stringify([row.marketplace.toLowerCase(),row.order_id]);
+    if (!platform || !row.order_id || !row.product || !isoDate(row.sale_date) || !fulfillment ||
+        (row.due_date && !isoDate(row.due_date)) || !/^\d{1,8}(?:\.\d{1,2})?$/.test(row.gross_usd) ||
+        orderCounts.get(key) !== 1) { skipped.push(row.order_id); continue; }
+    orders.push({key:JSON.stringify([platform,row.order_id]),platform,order:row.order_id,product:row.product,
+      importedSku:row.sku || 'Missing SKU',category:row.category || 'Uncategorized',date:row.sale_date,
+      fulfillBy:row.due_date || '',fulfillment,gross:cents(row.gross_usd),fees:0,withheld:0,
+      shipping:0,refunds:0,target:null,csvFeesPending:true});
+  }
+  return {orders,skipped};
+}
+byId('importTemplate').onclick = () => {
+  const url = URL.createObjectURL(new Blob([standardColumns.join(',')+'\r\n'],{type:'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'swk-outsellers-order-import.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+};
 const ebayCsvFile = byId('ebayCsvFile');
 const applyEbayCsv = byId('applyEbayCsv');
 const ebayCsvStatus = message => { byId('ebayCsvStatus').textContent = message; };
@@ -1571,12 +1616,13 @@ ebayCsvFile.onchange = async () => {
   if (!file) return ebayCsvStatus('');
   if (file.size > 5000000) return ebayCsvStatus('Use a Seller Hub report under 5 MB.');
   try {
-    const result = ebayReportOrders(await file.text());
+    const parse = byId('importFormat').value === 'standard' ? standardReportOrders : ebayReportOrders;
+    const result = parse(await file.text());
     if (version !== csvReadVersion) return;
     csvPreview = result.orders;
     ebayCsvStatus(csvPreview.length+' eligible orders · '+result.skipped.length+' skipped. No records saved yet.');
     for (const order of csvPreview.slice(0,20)) {
-      const prepared = prepareEbayImport(order,records,finance.orders);
+      const prepared = prepareMarketplaceImport(order,records,finance.orders);
       const item = document.createElement('li');
       item.textContent = order.order+' · '+order.product+' · '+(prepared.duplicate ? 'Already imported' : prepared.order.sku || 'SKU needs review');
       byId('ebayCsvPreview').append(item);
@@ -1584,16 +1630,17 @@ ebayCsvFile.onchange = async () => {
     applyEbayCsv.disabled = !csvPreview.length;
   } catch (error) { if (version === csvReadVersion) ebayCsvStatus(error.message); }
 };
+byId('importFormat').onchange = () => { ebayCsvFile.value = ''; ebayCsvFile.onchange(); };
 applyEbayCsv.onclick = () => {
   const orders = [...finance.orders];
   const toMark = [];
   const available = [...records];
   let added = 0;
   for (const entry of csvPreview) {
-    const {order,duplicate} = prepareEbayImport(entry,available,orders);
+    const {order,duplicate} = prepareMarketplaceImport(entry,available,orders);
     if (!duplicate) {
-      if (order.sku) {
-        const index = available.findIndex(item => item.platform === 'eBay' && item.listing === 'active' && item.sku === order.sku);
+      if (order.sku && fulfillmentState(order) !== 'cancelled') {
+        const index = available.findIndex(item => item.platform === order.platform && item.listing === 'active' && item.sku === order.sku);
         order.category = available[index].category || order.category;
         available.splice(index,1);
       }
@@ -1602,7 +1649,7 @@ applyEbayCsv.onclick = () => {
     }
     if (order.csvFeesPending) toMark.push(order);
   }
-  if (added && !saveFinance({...finance,orders},'eBay orders imported.')) return ebayCsvStatus('Could not save orders.');
+  if (added && !saveFinance({...finance,orders},'Marketplace orders imported.')) return ebayCsvStatus('Could not save orders.');
   const failed = toMark.filter(order => !markOrderListingSold(order)).length;
   ebayCsvStatus(added+' orders imported · '+(csvPreview.length-added)+' already recorded.'+
     (failed ? ' Retry to update '+failed+' linked listings.' : ' Review unmatched SKUs in Operations and verify fees in Finance.'));
@@ -1616,10 +1663,10 @@ function mockEbayOrder(kind,date) {
     category:matched ? 'Power Tools' : 'Household Items / Lawn / Equipment',
     date,fulfillBy:date,fulfillment:'pack',gross:15000,fees:1800,withheld:0,shipping:0,refunds:0,target:null};
 }
-function prepareEbayImport(incoming,inventory,orders) {
+function prepareMarketplaceImport(incoming,inventory,orders) {
   const existing = orders.find(row => row.key === incoming.key);
   if (existing) return {order:existing,duplicate:true};
-  const matches = inventory.filter(row => row.platform === 'eBay' && row.listing === 'active' &&
+  const matches = inventory.filter(row => row.platform === incoming.platform && row.listing === 'active' && incoming.importedSku !== 'Missing SKU' &&
     row.sku?.toLowerCase() === incoming.importedSku.toLowerCase());
   const match = matches.length === 1 ? matches[0] : null;
   return {order:{...incoming,sku:match?.sku || '',cost:match?.cost == null ? null : cents(match.cost)},duplicate:false};
@@ -1642,7 +1689,7 @@ byId('seedEbayStock').onclick = () => {
 function importMockEbay(kind) {
   if (!testMode) return;
   const incoming = mockEbayOrder(kind,localDate(new Date()));
-  const {order,duplicate} = prepareEbayImport(incoming,records,finance.orders);
+  const {order,duplicate} = prepareMarketplaceImport(incoming,records,finance.orders);
   if (kind === 'matched' && !duplicate && !order.sku) return ebayImportStatus('Load sample inventory first.');
   if (!duplicate && !saveFinance({...finance,orders:[...finance.orders,order]},'Mock eBay order imported.')) {
     return ebayImportStatus('Could not save the mock order.');
