@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SWK Outsellers | Demand Dashboard</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
-.agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}</style>
-<header>SWK Outsellers</header><main>
+.agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}.brand-line{display:inline-block;margin-left:1rem;font-weight:500;letter-spacing:.01em;color:#d2e0ff}@media(max-width:520px){.brand-line{display:block;margin:.25rem 0 0}}</style>
+<header>SWK Outsellers <span class="brand-line">Look What We Found.</span></header><main>
 <div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#customers">Customers</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#marketplaces">Marketplaces</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
 <section id="testControls" hidden><h2>Test Mode</h2><p>Records here are simulated and stored separately from your business records.</p>
@@ -405,28 +405,34 @@ const agents = [
       row.platform === 'Craigslist' ? 'After a sale: confirm pickup terms, record payment, and close duplicate listings.'
       : 'After a sale: confirm order details, pack and ship, record tracking, and close duplicate listings.'].join('\n')};
   }},
-  {name:'Marketing', task:'Draft social and email promotions for a selected product.', run(row) {
+  {name:'Marketing', task:'Draft Found Drop social posts, email copy, and item highlights.', run(row) {
     const product = row.product;
-    const destination = 'Find it on ' + row.platform + '.';
-    const details = 'Message for photos, condition details, and availability.';
-    const checklist = [
-      'Choose a lead photo that clearly shows the item and model.',
-      'Confirm the asking price and availability. Add the link to your own listing before posting.',
-      row.platform === 'Craigslist'
-        ? 'Include a general pickup area and confirm pickup details with the buyer.'
-        : 'Confirm shipping options and describe any pickup option accurately.',
-      'Track inquiries and sales to see which promotion works.'
-    ];
+    const sold = ['sold','closed'].includes(row.listing) || row.localStatus === 'pickedUp';
+    const local = Boolean(row.localStatus) || row.platform === 'Craigslist';
+    const held = ['reserved','scheduled'].includes(row.localStatus);
+    const stamp = row.listing === 'closed' ? 'CLOSED' : sold ? 'GONE' : held ? 'RESERVED' :
+      local ? 'HOUSTON PICKUP' : 'SHIPS';
+    const price = row.asking == null ? '' : ' · ' + money.format(row.asking);
+    const inspected = inspectionFor(row);
+    const description = [inspected.condition,inspected.defects ? 'Flaws: ' + inspected.defects : ''].filter(Boolean);
+    const detail = sold ? 'Watch for the next Found Drop.' : held ?
+      'Pickup is reserved. Message to check availability.' : local ?
+      'Houston pickup by appointment. Message for availability and loading details.' :
+      'Find it on ' + row.platform + '. Check the listing for shipping details.';
     return {text:[
-      product,
+      'SWK Outsellers | Look What We Found.',
+      'Find of the Drop',
+      [stamp,product+price,...description].join(' · '),
       'Social caption',
-      product + ' in ' + row.category + '. ' + destination + ' ' + details,
+      'Al, what’d we find this week? ' + product + price + '. ' + stamp + '. ' + detail,
       'Email subject',
-      'Product spotlight: ' + product,
+      'Found Drop — ' + product,
       'Email preview',
-      'Looking for ' + product + '? ' + destination + ' ' + details,
+      product + price + '. ' + detail,
       'Launch checklist',
-      ...checklist.map(step => '• ' + step)
+      '• Show the actual item, its price, and any flaws.',
+      '• Confirm current availability, shipping or pickup details, and your own listing link before posting.',
+      '• Update the post when the item sells.'
     ].join('\n')};
   }},
   {name:'Inventory & Repricing', task:'Flag sold items that are still listed elsewhere and review listings open for 30 days or more.', whole:true, run() {
