@@ -239,7 +239,11 @@ main{padding:16px}.workspace-heading{gap:9px}
 <label>Staff roles<textarea name="staff" rows="3" placeholder="staff@example.com, inventory"></textarea></label>
 </div><p>Optional staff roles: inventory, finance, support. Enter one email and role per line, separated by a comma.</p>
 <div class="actions"><button class="primary">Save private test store</button><button type="button" id="resetSetup">New store</button></div></form>
-<p id="setupStatus" role="status"></p><ul id="setupList"></ul></section></main></div>
+<p id="setupStatus" role="status"></p><ul id="setupList"></ul><details><summary>Backup and restore</summary>
+<p>Export shared store records to a JSON file. Restore a mock-data backup into a new, empty private test store. Backups may contain customer and financial details.</p>
+<div class="tools"><label>Source store <select id="backupSource"></select></label><button type="button" id="exportStore">Export store records</button></div>
+<div class="tools"><label>Empty test destination <select id="backupDestination"></select></label><label>Backup file <input id="backupFile" type="file" accept=".json,application/json"></label><button type="button" id="restoreStore">Restore into test store</button></div>
+<p id="backupStatus" role="status"></p></details></section></main></div>
 <dialog id="editor"><form id="entry"><h2 id="formTitle">Add product</h2><div class="fields">
 <label>Product or model<input name="product" required maxlength="140"></label><label>Category<input name="category" list="categoryOptions" required maxlength="80" placeholder="Tools, games, appliances…"></label>
 <label>Marketplace<select name="platform" required></select></label><label>Observation date<input name="date" type="date" required></label>
@@ -2808,9 +2812,57 @@ function clearSetup() {
   setupForm.elements.slug.readOnly = false;
 }
 byId('resetSetup').onclick = clearSetup;
+const backupSource = byId('backupSource');
+const backupDestination = byId('backupDestination');
+const backupStatus = message => { byId('backupStatus').textContent = message; };
+function backupSelectors(stores) {
+  const source = backupSource.value;
+  const destination = backupDestination.value;
+  const options = () => stores.map(store => new Option(store.name,store.slug));
+  backupSource.replaceChildren(new Option('SWK Outsellers','outsellers'),new Option('Harbor Supply test','harbor-test'),...options());
+  backupDestination.replaceChildren(new Option('Choose an empty test store',''),...options());
+  if ([...backupSource.options].some(item => item.value === source)) backupSource.value = source;
+  if ([...backupDestination.options].some(item => item.value === destination)) backupDestination.value = destination;
+}
+async function backupRequest(store,body) {
+  const response = await fetch('/api/shared/store-backup?store='+encodeURIComponent(store),body === undefined ?
+    {cache:'no-store'} : {method:'POST',headers:{'Content-Type':'application/json'},body});
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Store backup is unavailable.');
+  return result;
+}
+byId('exportStore').onclick = async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const backup = await backupRequest(backupSource.value);
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = backup.source+'-store-backup-'+backup.exportedAt.slice(0,10)+'.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+    backupStatus('Exported '+Object.keys(backup.records).length+' shared sections.');
+  } catch (error) { backupStatus(error.message); }
+  finally { button.disabled = false; }
+};
+byId('restoreStore').onclick = async event => {
+  const file = byId('backupFile').files[0];
+  const target = backupDestination.value;
+  if (!target || !file) return backupStatus('Choose a test destination and backup file.');
+  if (file.size > 1500000) return backupStatus('Choose a backup under 1.5 MB.');
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const result = await backupRequest(target,await file.text());
+    backupStatus('Restored '+result.restored+' shared sections into '+result.store+'.');
+  } catch (error) { backupStatus(error.message); }
+  finally { button.disabled = false; }
+};
 async function loadStoreSetup() {
   try {
     const {stores} = await sharedRequest('store-setup');
+    backupSelectors(stores);
     byId('setupList').replaceChildren(...stores.map(store => {
       const item = document.createElement('li');
       const url = new URL(location.href);

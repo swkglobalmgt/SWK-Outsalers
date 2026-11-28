@@ -52,6 +52,50 @@ async function storeSetup(request,env,url) {
   if (!(await statement.run()).meta.changes) return json({error:'This store changed or already exists. Reload Store Setup.'},409);
   return json({store:settings,revision:revision+1});
 }
+async function storeBackup(request,env,url) {
+  if (!platformOwner(request,env)) return json({error:'Backups are restricted to the platform owner.'},403);
+  if (!env.DB) return json({error:'Shared database is not available.'},503);
+  const slug = url.searchParams.get('store') ?? 'outsellers';
+  if (!storeSlug.test(slug)) return json({error:'Unknown store.'},404);
+  const known = stores.has(slug);
+  const registered = known || await env.DB.prepare('SELECT 1 AS found FROM shared_records WHERE section=?').bind(setupKey(slug)).first();
+  if (!registered) return json({error:'Unknown store.'},404);
+  const prefix = stores.get(slug) ?? 'store:'+slug+':';
+  const keys = sections.map(section => scopedSection(prefix,section));
+  if (request.method === 'GET') {
+    const slots = keys.map(() => '?').join(',');
+    const rows = await env.DB.prepare('SELECT section,payload FROM shared_records WHERE section IN ('+slots+')').bind(...keys).all();
+    const records = Object.fromEntries(rows.results.map(row => [row.section.slice(prefix.length),JSON.parse(row.payload)]));
+    return json({format:'swk-store-records',version:1,source:slug,exportedAt:new Date().toISOString(),records});
+  }
+  if (request.method !== 'POST') return json({error:'Method not allowed'},405);
+  if (known) return json({error:'Choose a new, empty private test store as the restore destination.'},409);
+  if (request.headers.get('Origin') !== url.origin || !request.headers.get('Content-Type')?.startsWith('application/json')) {
+    return json({error:'Submit from the dashboard.'},403);
+  }
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).length > 1500000) return json({error:'Backup exceeds the 1.5 MB restore limit.'},413);
+  let backup;
+  try { backup = JSON.parse(raw); } catch { return json({error:'Invalid backup JSON.'},400); }
+  const records = backup?.records;
+  if (backup?.format !== 'swk-store-records' || backup.version !== 1 || !records ||
+      typeof records !== 'object' || Array.isArray(records) || !Object.keys(records).length ||
+      Object.entries(records).some(([section,value]) => !sections.includes(section) || !validRecords(section,value))) {
+    return json({error:'Choose a valid SWK store backup with records.'},400);
+  }
+  if (typeof backup.source !== 'string' || !storeSlug.test(backup.source) || backup.source === 'outsellers') {
+    return json({error:'Restore requires a backup from a private test store.'},400);
+  }
+  if (backup.source === slug) return json({error:'Restore into a different private test store.'},409);
+  const values = Object.fromEntries(Object.entries(records).map(([section,value]) => [scopedSection(prefix,section),value]));
+  const result = await env.DB.prepare(`
+    INSERT INTO shared_records(section,revision,payload)
+    SELECT key,1,value FROM json_each(?)
+    WHERE NOT EXISTS (SELECT 1 FROM shared_records WHERE substr(section,1,?)=?)
+  `).bind(JSON.stringify(values),prefix.length,prefix).run();
+  if (!result.meta.changes) return json({error:'The destination already contains shared records.'},409);
+  return json({restored:result.meta.changes,store:slug});
+}
 function authorize(request, env, store, settings) {
   if (settings) {
     if (platformOwner(request,env)) return 'owner';
@@ -251,6 +295,7 @@ export default {
     }
     if (!url.pathname.startsWith('/api/shared/')) return json({error:'Not found'},404);
     try {
+      if (url.pathname === '/api/shared/store-backup') return await storeBackup(request,env,url);
       if (url.pathname === '/api/shared/store-setup') return await storeSetup(request,env,url);
       const storeId = url.searchParams.get('store') ?? 'outsellers';
       let settings = null;
