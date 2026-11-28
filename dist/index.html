@@ -49,7 +49,7 @@ main{padding:16px}.workspace-heading{gap:9px}
 }
 </style>
 <header><span class="brand-symbol" aria-hidden="true">SWK</span><strong>SWK Outsellers</strong><span class="brand-line">Look What We Found.</span><button id="menuToggle" type="button" aria-expanded="false" aria-controls="workspaceNav">Menu</button></header>
-<div id="workspaceShell"><nav id="workspaceNav" aria-label="Dashboard workspaces"><div><p>Workspace</p><a href="#overviewPage">Overview</a><a href="#operations">Operations</a><a href="#agents">Agents</a></div><div><p>Inventory</p><a href="#watchlist">Watchlist</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#vendors">Vendors</a><a href="#topSellers">Top Sellers</a></div><div><p>Sales</p><a href="#marketplaces">Marketplaces</a><a href="#ebayCsv">Order Imports</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a href="#finance">Finance</a></div><div><p>Customers & marketing</p><a href="#customers">Customers</a><a href="#support">Support Queue</a><a href="#foundDrops">Found Drops</a><a href="#social">Social</a></div><div><p>Settings</p><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#testControls" id="testNav" hidden>Test scenarios</a></div></nav><main>
+<div id="workspaceShell"><nav id="workspaceNav" aria-label="Dashboard workspaces"><div><p>Workspace</p><a href="#overviewPage">Overview</a><a href="#operations">Operations</a><a href="#agents">Agents</a></div><div><p>Inventory</p><a href="#watchlist">Watchlist</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#vendors">Vendors</a><a href="#topSellers">Top Sellers</a></div><div><p>Sales</p><a href="#marketplaces">Marketplaces</a><a href="#ebayCsv">Order Imports</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a href="#finance">Finance</a></div><div><p>Customers & marketing</p><a href="#customers">Customers</a><a href="#support">Support Queue</a><a href="#foundDrops">Found Drops</a><a href="#social">Social</a><a href="#emailCampaigns">Email Campaigns</a></div><div><p>Settings</p><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#testControls" id="testNav" hidden>Test scenarios</a></div></nav><main>
 <div class="top workspace-heading"><h1 id="pageTitle" tabindex="-1">Overview</h1><div class="tools"><span id="workspaceMode"></span><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p id="notice" role="alert" hidden></p>
 <section id="overviewPage"><div class="overview-hero"><h2>Run your resale operation</h2><p id="overviewSummary"></p><div class="tools"><a href="#operations">Open Operations</a><a href="#buying">Review buying queue</a><a href="#localSales">Houston pickups</a></div></div>
@@ -206,7 +206,17 @@ main{padding:16px}.workspace-heading{gap:9px}
 <p id="socialStatus" role="status"></p>
 <label>Calendar month <input id="socialMonth" type="month"></label>
 <div class="scroll" tabindex="0" aria-label="Social publishing calendar"><table><thead><tr><th>Post</th><th>Platform</th><th>Found Drop</th><th>Reviewer</th><th>Publish time</th><th>Status</th><th>Live link</th></tr></thead><tbody id="socialRows"></tbody></table></div>
-<p id="socialEmpty"></p></section></main></div>
+<p id="socialEmpty"></p></section><section id="emailCampaigns"><h2>Email Campaign Queue</h2><p>Prepare campaigns for opted-in customers. Scheduling here plans the send in Houston time.</p>
+<div class="tools"><button id="draftDropEmail" type="button">Draft from Found Drop</button><button id="previewCampaign" type="button">Preview email</button></div>
+<form id="campaignForm"><div class="fields">
+<label>Subject<input name="subject" required maxlength="160"></label><label>Audience<select name="audience"><option value="all">All email opt-ins</option><option value="houston">Houston pickup leads</option></select></label>
+<label>Status<select name="stage"><option>Draft</option><option>Approved</option><option>Scheduled</option></select></label>
+<label>Approved by<input name="reviewer" maxlength="120"></label><label>Send time (Houston)<input name="sendAt" type="datetime-local"></label>
+<label>Email body<textarea name="body" rows="7" maxlength="6000" required></textarea></label></div>
+<div class="actions"><button class="primary">Save campaign</button><button id="resetCampaign" type="button">New campaign</button></div></form>
+<p id="campaignAudience" role="status"></p><p id="campaignStatus" role="status"></p>
+<article id="campaignPreview" class="card" hidden><h3 id="campaignPreviewSubject"></h3><p id="campaignPreviewBody" class="agentresult"></p></article>
+<div class="scroll" tabindex="0" aria-label="Saved email campaigns"><table><thead><tr><th>Campaign</th><th>Audience</th><th>Status</th><th>Approved by</th><th>Planned send</th></tr></thead><tbody id="campaignRows"></tbody></table></div></section></main></div>
 <dialog id="editor"><form id="entry"><h2 id="formTitle">Add product</h2><div class="fields">
 <label>Product or model<input name="product" required maxlength="140"></label><label>Category<input name="category" list="categoryOptions" required maxlength="80" placeholder="Tools, games, appliances…"></label>
 <label>Marketplace<select name="platform" required></select></label><label>Observation date<input name="date" type="date" required></label>
@@ -1587,6 +1597,7 @@ function renderFollowups() {
 }
 byId('followFilter').onchange = renderFollowups;
 function renderCustomers() {
+  renderCampaignAudience();
   renderFollowups();
   for (const select of document.querySelectorAll('.customer-picker')) {
     const selected = select.value;
@@ -2178,6 +2189,97 @@ byId('loadHoustonMock').onclick = () => {
   }
 };
 
+const campaignKey = storageKey('resale-email-campaigns-v1');
+const campaignForm = byId('campaignForm');
+let campaigns = [];
+let campaignId = null;
+const campaignStatus = message => { byId('campaignStatus').textContent = message; };
+try { campaigns = JSON.parse(localStorage.getItem(campaignKey) || '[]'); }
+catch { campaignStatus('Saved campaigns could not be loaded.'); }
+function eligibleCampaignCount(rows,audience) {
+  const preferences = new Map();
+  for (const row of rows) {
+    const email = row.email?.trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) continue;
+    const consent = preferences.get(email) ?? {allowed:true,houston:false};
+    consent.allowed = consent.allowed && row.emailOptIn === true;
+    consent.houston = consent.houston || row.leadType === 'Houston pickup';
+    preferences.set(email,consent);
+  }
+  return [...preferences.values()].filter(row => row.allowed && (audience !== 'houston' || row.houston)).length;
+}
+function renderCampaignAudience() {
+  const count = eligibleCampaignCount(customers,campaignForm.elements.audience.value);
+  byId('campaignAudience').textContent = count + ' eligible contacts in the loaded CRM records.';
+}
+function renderCampaigns() {
+  const body = byId('campaignRows');
+  body.replaceChildren();
+  for (const row of campaigns) {
+    const tr = body.insertRow();
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.textContent = row.subject;
+    open.onclick = () => {
+      campaignId = row.id;
+      for (const field of campaignForm.querySelectorAll('[name]')) field.value = row[field.name] ?? '';
+      byId('campaignPreview').hidden = true;
+      campaignStatus('');
+      renderCampaignAudience();
+      campaignForm.elements.subject.focus();
+    };
+    tr.insertCell().append(open);
+    for (const value of [row.audience === 'houston' ? 'Houston pickup leads' : 'All email opt-ins',
+      row.stage,row.reviewer,row.sendAt.replace('T',' ')]) tr.insertCell().textContent = value || '—';
+  }
+}
+campaignForm.elements.audience.onchange = renderCampaignAudience;
+byId('resetCampaign').onclick = () => {
+  campaignId = null; campaignForm.reset(); byId('campaignPreview').hidden = true;
+  campaignStatus(''); renderCampaignAudience();
+};
+byId('previewCampaign').onclick = () => {
+  byId('campaignPreviewSubject').textContent = campaignForm.elements.subject.value;
+  byId('campaignPreviewBody').textContent = campaignForm.elements.body.value;
+  byId('campaignPreview').hidden = false;
+};
+byId('draftDropEmail').onclick = () => {
+  const featured = records.find(row => row.id === drop.featured && drop.ids.includes(row.id));
+  if (!featured) return campaignStatus('Choose a featured item in Found Drops first.');
+  const stamp = dropStamp(featured);
+  if (!['SHIPS','HOUSTON PICKUP'].includes(stamp)) return campaignStatus('Choose a featured item that is currently available.');
+  const inspected = inspectionFor(featured);
+  byId('resetCampaign').click();
+  campaignForm.elements.subject.value = ('Look What We Found: ' + featured.product).slice(0,160);
+  const listing = /^https?:\/\//i.test(featured.listingUrl || '') ? featured.listingUrl : '';
+  campaignForm.elements.body.value = [drop.title,featured.product,
+    featured.asking == null ? '' : money.format(featured.asking),stamp,inspected.condition,
+    inspected.defects ? 'Flaws: '+inspected.defects : '',stamp === 'SHIPS' ? listing : 'Houston pickup by appointment.',drop.teaser]
+    .filter(Boolean).join('\n');
+  campaignStatus('Draft created. Review the copy and add the customer-facing link before approval.');
+};
+campaignForm.onsubmit = event => {
+  event.preventDefault();
+  const row = Object.fromEntries([...new FormData(campaignForm)].map(([name,value])=>[name,value.trim()]));
+  if (!row.subject || !row.body) return campaignStatus('Enter a subject and email body.');
+  if (row.stage !== 'Draft' && !row.reviewer) return campaignStatus('Enter the approver.');
+  if (row.stage === 'Scheduled' && (!row.sendAt || row.sendAt <= houstonMinute(new Date()))) return campaignStatus('Choose a future Houston send time.');
+  const previous = campaigns.find(item => item.id === campaignId);
+  if (previous && previous.stage !== 'Draft' && row.stage !== 'Draft' &&
+      ['subject','body','audience'].some(field => row[field] !== previous[field])) {
+    row.stage = 'Draft'; row.reviewer = ''; row.sendAt = '';
+    campaignForm.elements.stage.value = row.stage;
+    campaignForm.elements.reviewer.value = '';
+    campaignForm.elements.sendAt.value = '';
+  }
+  row.id = campaignId ?? crypto.randomUUID();
+  const next = [...campaigns.filter(item => item.id !== row.id),row];
+  try { localStorage.setItem(campaignKey,JSON.stringify(next)); }
+  catch { return campaignStatus('Could not save this campaign.'); }
+  campaignId = row.id; campaigns = next; renderCampaigns();
+  campaignStatus(row.stage === 'Draft' ? 'Draft saved. Review before scheduling.' : row.stage+' campaign saved.');
+};
+renderCampaigns();
 const nav = byId('workspaceNav');
 const menu = byId('menuToggle');
 const pageTitle = byId('pageTitle');
