@@ -49,7 +49,7 @@ main{padding:16px}.workspace-heading{gap:9px}
 }
 </style>
 <header><span class="brand-symbol" aria-hidden="true">SWK</span><strong>SWK Outsellers</strong><span class="brand-line">Look What We Found.</span><button id="menuToggle" type="button" aria-expanded="false" aria-controls="workspaceNav">Menu</button></header>
-<div id="workspaceShell"><nav id="workspaceNav" aria-label="Dashboard workspaces"><div><p>Workspace</p><a href="#overviewPage">Overview</a><a href="#operations">Operations</a><a href="#agents">Agents</a></div><div><p>Inventory</p><a href="#watchlist">Watchlist</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#vendors">Vendors</a><a href="#topSellers">Top Sellers</a></div><div><p>Sales</p><a href="#marketplaces">Marketplaces</a><a href="#ebayCsv">Order Imports</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a href="#finance">Orders & payouts</a></div><div><p>Customers & marketing</p><a href="#customers">Customers</a><a href="#support">Support Queue</a><a href="#foundDrops">Found Drops</a><a href="#social">Social</a></div><div><p>Settings</p><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#testControls" id="testNav" hidden>Test scenarios</a></div></nav><main>
+<div id="workspaceShell"><nav id="workspaceNav" aria-label="Dashboard workspaces"><div><p>Workspace</p><a href="#overviewPage">Overview</a><a href="#operations">Operations</a><a href="#agents">Agents</a></div><div><p>Inventory</p><a href="#watchlist">Watchlist</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#vendors">Vendors</a><a href="#topSellers">Top Sellers</a></div><div><p>Sales</p><a href="#marketplaces">Marketplaces</a><a href="#ebayCsv">Order Imports</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a href="#finance">Finance</a></div><div><p>Customers & marketing</p><a href="#customers">Customers</a><a href="#support">Support Queue</a><a href="#foundDrops">Found Drops</a><a href="#social">Social</a></div><div><p>Settings</p><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#testControls" id="testNav" hidden>Test scenarios</a></div></nav><main>
 <div class="top workspace-heading"><h1 id="pageTitle" tabindex="-1">Overview</h1><div class="tools"><span id="workspaceMode"></span><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p id="notice" role="alert" hidden></p>
 <section id="overviewPage"><div class="overview-hero"><h2>Run your resale operation</h2><p id="overviewSummary"></p><div class="tools"><a href="#operations">Open Operations</a><a href="#buying">Review buying queue</a><a href="#localSales">Houston pickups</a></div></div>
@@ -136,7 +136,7 @@ main{padding:16px}.workspace-heading{gap:9px}
 <p>Every recorded order appears here. Select an order to update its deadline, tracking, status, or shipping cost.</p>
 <p id="fulfillmentSummary" role="status"></p>
 <div class="scroll" tabindex="0" aria-label="Fulfillment orders"><table><thead><tr><th>Order</th><th>Inventory ID</th><th>Due</th><th>Status</th><th>Tracking</th><th>Shipping cost</th></tr></thead><tbody id="fulfillmentRows"></tbody></table></div></section>
-<section class="agents" id="finance"><h2>Orders & payouts</h2>
+<section class="agents" id="finance"><h2>Orders & payouts</h2><p>Accounting Manager oversees Finance. Payout Reconciliation reviews individual orders and deposits.</p>
 <p>Record each sale once per marketplace and order ID. Enter actual payouts as they arrive, including negative adjustments. Use seller proceeds before fees and exclude buyer taxes. Enter all seller-paid shipping and fees, including amounts withheld by the marketplace.</p>
 <details><summary>Add or update an order</summary><form id="orderForm"><div class="fields">
 <label>Marketplace<select name="platform"></select></label><label>Customer<select name="customerId" class="customer-picker"></select></label><label>Order ID<input name="order" required maxlength="100"></label>
@@ -580,7 +580,20 @@ const agents = [
       tracked.length ? '' : 'Edit a watchlist row to set its inventory ID, listing status, and listing date. Use the same ID for the same physical item on each marketplace.'
     ].filter(Boolean).join('\n')};
   }},
-  {name:'Finance & Payout Reconciliation', task:'Review orders, payout balances, and actual cash received.', whole:true, run() {
+  {name:'Accounting Manager', task:'Oversee Finance and review exceptions before closing the books.', whole:true, run() {
+    const orders = finance.orders.map(reconcile);
+    const fees = orders.filter(row => row.csvFeesPending);
+    const balances = orders.filter(row => row.balance !== 0);
+    const missingCosts = orders.filter(row => row.cost == null);
+    return {text:[
+      'Finance oversight · ' + orders.length + ' loaded orders',
+      fees.length + ' orders need fee verification.',
+      balances.length + ' orders have payout differences.',
+      missingCosts.length + ' orders need acquisition costs.',
+      'Payout Reconciliation handles order-level follow-up.'
+    ].join('\n'),links:[['Finance','#finance'],['Operations Queue','#operations']]};
+  }},
+  {name:'Finance & Payout Reconciliation', task:'Reports to Accounting Manager. Reviews orders, payout balances, and cash received.', whole:true, run() {
     const rows = finance.orders.map(reconcile);
     const balances = rows.filter(row => row.balance !== 0);
     const below = rows.filter(row => !row.csvFeesPending && !row.balance && row.target !== null && row.profit !== null && row.profit < row.target);
