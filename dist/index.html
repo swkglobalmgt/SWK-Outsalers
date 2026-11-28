@@ -62,7 +62,10 @@ main{padding:16px}.workspace-heading{gap:9px}
 <div class="tools"><label>Format <select id="importFormat"><option value="sellerHub">eBay Seller Hub report</option><option value="standard">Standard marketplace CSV</option></select></label><button id="importTemplate" type="button">Download template</button></div>
 <p>Standard fulfillment values: ship, pickup, shipped, delivered, picked_up, cancelled. Use YYYY-MM-DD dates and plain USD amounts.</p><label>Order report <input id="ebayCsvFile" type="file" accept=".csv,text/csv"></label>
 <button id="applyEbayCsv" type="button" disabled>Import previewed orders</button>
-<p id="ebayCsvStatus" role="status"></p><ul id="ebayCsvPreview"></ul></section>
+<p id="ebayCsvStatus" role="status"></p><ul id="ebayCsvPreview"></ul><details id="importReview"><summary>Import Review Queue</summary>
+<p>Download correctable rejected rows, edit them, and upload that file using Standard marketplace CSV. Orders already recorded stay in place.</p>
+<button id="retryImportCsv" type="button" disabled>Download rows to correct</button>
+<ul id="importIssues"></ul><h3>Recent batches</h3><ol id="importBatches"></ol></details></section>
 <section id="ebayImport" hidden><h2>Mock eBay order import</h2>
 <p>Use Test Mode to check how imported orders reach Inventory, Fulfillment, and Finance.</p>
 <div class="tools"><button id="seedEbayStock" type="button">Load sample inventory</button><button id="mockEbayMatched" type="button">Import matched order</button><button id="mockEbayUnmatched" type="button">Import unmatched order</button></div>
@@ -1715,10 +1718,24 @@ function ebayReportOrders(text) {
     const amount = read(row,'sold for').replace(/USD|US\$|[$,]/gi,'').trim();
     const shipping = read(row,'shipping and handling','shipping and handling cost').replace(/USD|US\$|[$,]/gi,'').trim() || '0';
     const currency = read(row,'currency','currency code');
-    if (lines.length !== 1 || read(row,'quantity') !== '1' || !date || !product ||
-        !read(row,'paid on date') || read(row,'shipped on date') || /cancel|refund|shipped|delivered/i.test(status) ||
-        (currency && currency.toUpperCase() !== 'USD') ||
-        ![amount,shipping].every(value => /^\d+(?:\.\d{1,2})?$/.test(value))) { skipped.push(order); continue; }
+    const reasons = [];
+    if (lines.length !== 1 || read(row,'quantity') !== '1') reasons.push('Multiple items or quantity greater than one');
+    if (!read(row,'paid on date')) reasons.push('Payment is missing');
+    if (read(row,'shipped on date') || /cancel|refund|shipped|delivered/i.test(status)) reasons.push('Order is outside the paid, unshipped import workflow');
+    if (currency && currency.toUpperCase() !== 'USD') reasons.push('Currency is not USD');
+    const retryable = !reasons.length;
+    if (!date) reasons.push('Sale date is missing or invalid');
+    if (!product) reasons.push('Product title is missing');
+    const goodAmount = [amount,shipping].every(value => /^\d+(?:\.\d{1,2})?$/.test(value));
+    if (!goodAmount) reasons.push('Sale or shipping amount is invalid');
+    if (reasons.length) {
+      skipped.push({platform:'eBay',order,reasons,correction:retryable ? {
+        marketplace:'eBay',order_id:order,product,sku:read(row,'custom label','custom label (sku)','sku'),
+        sale_date:date,gross_usd:goodAmount ? ((cents(amount)+cents(shipping))/100).toFixed(2) : '',
+        fulfillment:'ship',due_date:dateValue(read(row,'ship by date')),category:''
+      } : null});
+      continue;
+    }
     orders.push({key:JSON.stringify(['eBay',order]),platform:'eBay',order,product,category:'Uncategorized',
       importedSku:read(row,'custom label','custom label (sku)','sku') || 'Missing SKU',
       date,fulfillBy:dateValue(read(row,'ship by date')),fulfillment:'pack',
@@ -1752,9 +1769,20 @@ function standardReportOrders(text) {
     const platform = platformByName.get(row.marketplace.toLowerCase());
     const fulfillment = Object.hasOwn(stages,row.fulfillment) ? stages[row.fulfillment] : '';
     const key = JSON.stringify([row.marketplace.toLowerCase(),row.order_id]);
-    if (!platform || !row.order_id || !row.product || !isoDate(row.sale_date) || !fulfillment ||
-        (row.due_date && !isoDate(row.due_date)) || !/^\d{1,8}(?:\.\d{1,2})?$/.test(row.gross_usd) ||
-        orderCounts.get(key) !== 1) { skipped.push(row.order_id); continue; }
+    const reasons = [];
+    if (!platform) reasons.push('Choose one of the supported marketplaces');
+    if (!row.order_id) reasons.push('Order ID is missing');
+    if (!row.product) reasons.push('Product name is missing');
+    if (!isoDate(row.sale_date)) reasons.push('Sale date must be a real YYYY-MM-DD date');
+    if (!fulfillment) reasons.push('Fulfillment value is invalid');
+    if (row.due_date && !isoDate(row.due_date)) reasons.push('Due date must be a real YYYY-MM-DD date');
+    if (!/^\d{1,8}(?:\.\d{1,2})?$/.test(row.gross_usd)) reasons.push('Gross amount must be plain USD');
+    if (orderCounts.get(key) !== 1) reasons.push('Repeated marketplace and order ID in this file');
+    if (reasons.length) {
+      skipped.push({platform:row.marketplace,order:row.order_id,reasons,
+        correction:Object.fromEntries(standardColumns.map(name => [name,row[name] || '']))});
+      continue;
+    }
     orders.push({key:JSON.stringify([platform,row.order_id]),platform,order:row.order_id,product:row.product,
       importedSku:row.sku || 'Missing SKU',category:row.category || 'Uncategorized',date:row.sale_date,
       fulfillBy:row.due_date || '',fulfillment,gross:cents(row.gross_usd),fees:0,withheld:0,
@@ -1774,10 +1802,75 @@ const ebayCsvFile = byId('ebayCsvFile');
 const applyEbayCsv = byId('applyEbayCsv');
 const ebayCsvStatus = message => { byId('ebayCsvStatus').textContent = message; };
 let csvPreview = [];
+let importIssues = [];
+let previewIssues = [];
+let importBatchId = null;
+const batchKey = storageKey('resale-import-batches-v1');
+let importBatches = [];
+try { importBatches = JSON.parse(localStorage.getItem(batchKey) || '[]'); }
+catch { ebayCsvStatus('Prior import history could not be loaded.'); }
+function renderImportReview() {
+  const issues = byId('importIssues');
+  issues.replaceChildren();
+  for (const row of importIssues.slice(0,100)) {
+    const item = document.createElement('li');
+    item.textContent = [row.platform,row.order || 'Missing order ID',row.reasons.join(' · ')].filter(Boolean).join(' · ');
+    issues.append(item);
+  }
+  byId('retryImportCsv').disabled = !importIssues.some(row => row.correction);
+  byId('importBatches').replaceChildren(...importBatches.map(batch => {
+    const li = document.createElement('li');
+    const details = document.createElement('details');
+    const header = document.createElement('summary');
+    header.textContent = new Date(batch.at).toLocaleString() + ' · ' + batch.imported + ' imported · ' +
+      batch.duplicates + ' already recorded · ' + batch.rejected.length + ' rejected · ' + batch.unmatched + ' SKU reviews';
+    details.append(header);
+    const rows = document.createElement('ul');
+    for (const row of batch.outcomes) {
+      const item = document.createElement('li');
+      item.textContent = [row.platform,row.order,row.status].join(' · ');
+      rows.append(item);
+    }
+    for (const row of batch.rejected) {
+      const item = document.createElement('li');
+      item.textContent = [row.platform,row.order || 'Missing order ID',row.reasons.join(' · ')].join(' · ');
+      rows.append(item);
+    }
+    details.append(rows);
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Load these rejected rows';
+    retry.disabled = !batch.rejected.length;
+    retry.onclick = () => { importIssues = batch.rejected; renderImportReview(); };
+    details.append(retry);
+    li.append(details);
+    return li;
+  }));
+}
+byId('retryImportCsv').onclick = () => {
+  const rows = importIssues.flatMap(row => row.correction ? [row.correction] : []);
+  const cell = value => {
+    const text = String(value || '');
+    const safe = /^[=+\-@\t\r]/.test(text.trimStart()) ? "'"+text : text;
+    return '"'+safe.replaceAll('"','""')+'"';
+  };
+  const content = [standardColumns.join(','),...rows.map(row => standardColumns.map(name => cell(row[name])).join(','))].join('\r\n');
+  const url = URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'swk-outsellers-import-corrections.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+};
+renderImportReview();
 let csvReadVersion = 0;
 ebayCsvFile.onchange = async () => {
   const version = ++csvReadVersion;
   csvPreview = [];
+  importIssues = [];
+  previewIssues = [];
+  importBatchId = null;
+  renderImportReview();
   applyEbayCsv.disabled = true;
   byId('ebayCsvPreview').replaceChildren();
   const file = ebayCsvFile.files[0];
@@ -1788,6 +1881,11 @@ ebayCsvFile.onchange = async () => {
     const result = parse(await file.text());
     if (version !== csvReadVersion) return;
     csvPreview = result.orders;
+    importIssues = result.skipped;
+    previewIssues = result.skipped;
+    importBatchId = crypto.randomUUID();
+    renderImportReview();
+    if (importIssues.length) byId('importReview').open = true;
     ebayCsvStatus(csvPreview.length+' eligible orders · '+result.skipped.length+' skipped. No records saved yet.');
     for (const order of csvPreview.slice(0,20)) {
       const prepared = prepareMarketplaceImport(order,records,finance.orders);
@@ -1795,12 +1893,14 @@ ebayCsvFile.onchange = async () => {
       item.textContent = order.order+' · '+order.product+' · '+(prepared.duplicate ? 'Already imported' : prepared.order.sku || 'SKU needs review');
       byId('ebayCsvPreview').append(item);
     }
-    applyEbayCsv.disabled = !csvPreview.length;
+    applyEbayCsv.disabled = !csvPreview.length && !importIssues.length;
+    applyEbayCsv.textContent = csvPreview.length ? 'Import previewed orders' : 'Record rejected batch';
   } catch (error) { if (version === csvReadVersion) ebayCsvStatus(error.message); }
 };
 byId('importFormat').onchange = () => { ebayCsvFile.value = ''; ebayCsvFile.onchange(); };
 applyEbayCsv.onclick = () => {
   const orders = [...finance.orders];
+  const outcomes = [];
   const toMark = [];
   const available = [...records];
   let added = 0;
@@ -1815,11 +1915,22 @@ applyEbayCsv.onclick = () => {
       orders.push(order);
       added++;
     }
+    outcomes.push({platform:order.platform,order:order.order,status:duplicate ? 'Already recorded' :
+      !order.sku && fulfillmentState(order) !== 'cancelled' ? 'Imported · SKU needs review in Operations' : 'Imported'});
     if (order.csvFeesPending) toMark.push(order);
   }
   if (added && !saveFinance({...finance,orders},'Marketplace orders imported.')) return ebayCsvStatus('Could not save orders.');
+  const batch = {id:importBatchId,at:new Date().toISOString(),imported:added,duplicates:csvPreview.length-added,
+    unmatched:outcomes.filter(row => row.status.includes('SKU needs review')).length,outcomes,rejected:previewIssues};
+  const history = [batch,...importBatches.filter(item => item.id !== batch.id)].slice(0,20);
+  let historySaved = true;
+  try { localStorage.setItem(batchKey,JSON.stringify(history)); }
+  catch { historySaved = false; }
+  importBatches = history;
+  if (historySaved) applyEbayCsv.disabled = true;
+  renderImportReview();
   const failed = toMark.filter(order => !markOrderListingSold(order)).length;
-  ebayCsvStatus(added+' orders imported · '+(csvPreview.length-added)+' already recorded.'+
+  ebayCsvStatus(added+' orders imported · '+(csvPreview.length-added)+' already recorded.'+(historySaved ? '' : ' Batch history could not be saved to this browser.')+
     (failed ? ' Retry to update '+failed+' linked listings.' : ' Review unmatched SKUs in Operations and verify fees in Finance.'));
 };
 function mockEbayOrder(kind,date) {
