@@ -1,0 +1,519 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SWK Outsalers | Demand Dashboard</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
+.agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}</style>
+<header>SWK Outsalers</header><main>
+<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#agents">Agents</a><button class="primary" id="add">+ Add product</button></div></div>
+<p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
+<div class="stats" id="stats"></div>
+<section><h2>Product watchlist</h2><div class="tools"><input id="query" type="search" placeholder="Search products or categories" aria-label="Search products or categories"><select id="market" aria-label="Filter by marketplace"><option value="">All marketplaces</option></select><select id="sort" aria-label="Sort records"><option value="date">Latest observation</option><option value="sold">Most 30-day sales</option><option value="ratio">Highest sales per active listing</option><option value="profit">Highest net profit</option></select><button id="export">Export CSV</button></div><div class="scroll" tabindex="0" aria-label="Watchlist table"><table><thead><tr><th>Product</th><th>Marketplace</th><th>Observed</th><th>Sold / 30d</th><th>Active</th><th>Sales / active</th><th>Sold price</th><th>Net profit</th><th>Max buy</th><th>Source</th><th>Record</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty"></p></section>
+<details><summary>Marketplace research links</summary><div class="links" id="links"></div><p>Use comparable listings with the same model, condition, and included accessories. Leave counts blank when the marketplace uses a different measure or keeps counts private.</p></details>
+<details><summary>How the dashboard calculates profit and demand</summary><p>Net profit is the typical sale price minus acquisition cost, fees, seller-paid shipping, and other costs you enter. Max buy subtracts your target profit instead of acquisition cost. Sales per active listing divides observed 30-day sales by the current active count. It can exceed 1 and is unavailable when the active count is zero or unknown. Each row is a dated observation.</p></details>
+<section class="agents" id="agents"><h2>Agents</h2><p>Run an agent on demand. Each uses this browser's watchlist and records its latest result below.</p><div class="agentgrid" id="agentgrid"></div><details><summary>Agent activity</summary><ol class="agentlog" id="agentlog"></ol><p id="noactivity">No runs yet.</p></details></section><section class="agents" id="finance"><h2>Orders & payouts</h2>
+<p>Record each sale once per marketplace and order ID. Enter actual payouts as they arrive, including negative adjustments. Use seller proceeds before fees and exclude buyer taxes. Enter all seller-paid shipping and fees, including amounts withheld by the marketplace.</p>
+<details><summary>Add or update an order</summary><form id="orderForm"><div class="fields">
+<label>Marketplace<select name="platform"></select></label><label>Order ID<input name="order" required maxlength="100"></label>
+<label>Product<input name="product" required maxlength="140"></label><label>Category<input name="category" required maxlength="80"></label>
+<label>Sale date<input name="date" type="date" required></label>
+<label>Gross proceeds ($)<input name="gross" type="number" min="0" step=".01" required></label>
+<label>Acquisition cost ($)<input name="cost" type="number" min="0" step=".01" required></label>
+<label>Fees ($)<input name="fees" type="number" min="0" step=".01" required value="0"></label>
+<label>Shipping withheld ($)<input name="withheld" type="number" min="0" step=".01" required value="0"></label>
+<label>Shipping paid separately ($)<input name="shipping" type="number" min="0" step=".01" required value="0"></label>
+<label>Refunds withheld ($)<input name="refunds" type="number" min="0" step=".01" required value="0"></label>
+<label>Target profit ($)<input name="target" type="number" min="0" step=".01"></label>
+</div><div class="actions"><button class="primary">Save order</button></div></form></details>
+<details><summary>Record a payout or adjustment</summary><form id="payoutForm"><div class="fields">
+<label>Order<select name="key" required></select></label><label>Payment or adjustment reference<input name="ref" required maxlength="100"></label>
+<label>Date received<input name="date" type="date" required></label><label>Net amount ($)<input name="amount" type="number" step=".01" required></label>
+</div><div class="actions"><button class="primary">Save transaction</button></div></form></details>
+<p id="financeStatus" role="status"></p><div class="scroll" tabindex="0" aria-label="Reconciliation table"><table><thead><tr><th>Order</th><th>Expected</th><th>Received</th><th>Balance</th><th>Profit after costs</th><th>Status</th></tr></thead><tbody id="financeRows"></tbody></table></div></section></main>
+<dialog id="editor"><form id="entry"><h2 id="formTitle">Add product</h2><div class="fields">
+<label>Product or model<input name="product" required maxlength="140"></label><label>Category<input name="category" required maxlength="80" placeholder="Tools, games, appliances…"></label>
+<label>Marketplace<select name="platform" required></select></label><label>Observation date<input name="date" type="date" required></label>
+<label>Units sold in 30 days<input name="sold" type="number" min="0" step="1"></label><label>Active listings<input name="active" type="number" min="0" step="1"></label>
+<label>Typical sold price ($)<input name="price" type="number" min="0" step=".01"></label><label>Acquisition cost ($)<input name="cost" type="number" min="0" step=".01"></label>
+<label>Fees, shipping, other costs ($)<input name="expenses" type="number" min="0" step=".01"></label><label>Target net profit ($)<input name="target" type="number" min="0" step=".01"></label>
+<label>Inventory ID<input name="sku" maxlength="80" placeholder="Same ID for the same physical item"></label>
+<label>Listing status<select name="listing"><option value="">Research only</option><option value="active">Listed</option><option value="sold">Sold</option><option value="closed">Closed</option></select></label>
+<label>Listed since<input name="listedSince" type="date"></label>
+<label>Current asking price ($)<input name="asking" type="number" min="0" step=".01"></label>
+<label>Source URL<input name="source" type="url" pattern="https?://.+" placeholder="https://…"></label><label>Condition or notes<input name="notes" maxlength="180"></label></div>
+<div class="actions"><button class="primary">Save observation</button><button type="button" id="cancel">Cancel</button><button type="button" id="remove" hidden>Delete</button></div></form></dialog>
+<script>
+const marketplaces = {
+  eBay:'https://www.ebay.com/sh/research', Whatnot:'https://www.whatnot.com/', Poshmark:'https://poshmark.com/',
+  Mercari:'https://www.mercari.com/', Craigslist:'https://houston.craigslist.org/search/sss', Grailed:'https://www.grailed.com/',
+  Amazon:'https://www.amazon.com/Best-Sellers/zgbs', Depop:'https://www.depop.com/'
+};
+const byId = id => document.getElementById(id);
+const form = byId('entry');
+const fields = form.elements;
+const editor = byId('editor');
+const key = 'resale-observations-v1';
+let records = [];
+let editing = null;
+function notify(message) {
+  byId('notice').textContent = message;
+  byId('notice').hidden = !message;
+}
+try { records = JSON.parse(localStorage.getItem(key) || '[]'); }
+catch { notify('Saved entries could not be loaded.'); }
+for (const [marketplace,url] of Object.entries(marketplaces)) {
+  for (const select of [fields.platform,byId('market')]) select.add(new Option(marketplace,marketplace));
+  const link = document.createElement('a');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = marketplace;
+  byId('links').append(link);
+}
+const numbers = ['sold','active','price','cost','expenses','target','asking'];
+const measures = row => ({
+  ratio:row.sold !== null && row.active > 0 ? row.sold / row.active : null,
+  profit:[row.price,row.cost,row.expenses].every(value => value !== null) ? row.price-row.cost-row.expenses : null,
+  ceiling:[row.price,row.expenses,row.target].every(value => value !== null) ? Math.max(0,row.price-row.expenses-row.target) : null
+});
+const money = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+function visibleRows() {
+  const query = byId('query').value.trim().toLowerCase();
+  const market = byId('market').value;
+  const sort = byId('sort').value;
+  return records.filter(row => (!market || row.platform===market) &&
+    [row.product,row.category,row.notes].join(' ').toLowerCase().includes(query))
+    .map(row => ({...row,...measures(row)}))
+    .sort((a,b) => {
+      if (sort !== 'date') {
+        if (a[sort] === null && b[sort] !== null) return 1;
+        if (b[sort] === null && a[sort] !== null) return -1;
+        if (b[sort] !== a[sort]) return b[sort]-a[sort];
+      }
+      return b.date.localeCompare(a.date);
+    });
+}
+function render() {
+  const rows = visibleRows();
+  const tbody = byId('rows');
+  tbody.replaceChildren();
+  for (const row of rows) {
+    const tr = tbody.insertRow();
+    tr.insertCell().textContent = row.product;
+    const secondary = document.createElement('small');
+    secondary.textContent = [row.category,row.notes,row.sku,row.listing && {active:'Listed',sold:'Sold',closed:'Closed'}[row.listing]].filter(Boolean).join(' · ');
+    tr.cells[0].append(secondary);
+    for (const value of [row.platform,row.date,row.sold,row.active,row.ratio?.toFixed(2),
+      ...[row.price,row.profit,row.ceiling].map(value => value === null ? null : money.format(value))]) {
+      tr.insertCell().textContent = value ?? '—';
+    }
+    const source = tr.insertCell();
+    if (/^https?:\/\//i.test(row.source)) {
+      const link = document.createElement('a');
+      link.href = row.source;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Open';
+      source.append(link);
+    } else source.textContent = '—';
+    const edit = document.createElement('button');
+    edit.textContent = 'Edit';
+    edit.setAttribute('aria-label','Edit '+row.product);
+    edit.onclick = () => openEditor(row);
+    tr.insertCell().append(edit);
+  }
+  byId('empty').textContent = rows.length ? '' : records.length ? 'No products match these filters.' : 'Your watchlist is empty. Add a product and record your first market observation.';
+  byId('export').disabled = !rows.length;
+  refreshAgentOptions();
+  const profit = rows.map(row => row.profit).filter(value => value !== null);
+  byId('stats').replaceChildren(...[
+    ['Observations',rows.length],['Marketplaces represented',new Set(rows.map(row=>row.platform)).size],
+    ['Profitable observations',profit.filter(value=>value>0).length],
+    ['Best net profit',profit.length ? money.format(Math.max(...profit)) : '—']
+  ].map(([label,value])=>{
+    const card = document.createElement('div');
+    card.className = 'card';
+    const title = document.createElement('span');
+    title.textContent = label;
+    const metric = document.createElement('strong');
+    metric.textContent = value;
+    card.append(title,metric);
+    return card;
+  }));
+}
+function openEditor(row) {
+  form.reset();
+  fields.sku.setCustomValidity('');
+  fields.listedSince.setCustomValidity('');
+  editing = row?.id ?? null;
+  byId('formTitle').textContent = row ? 'Edit observation' : 'Add product';
+  byId('remove').hidden = !row;
+  fields.date.value = new Date().toLocaleDateString('sv-SE');
+  if (row) for (const field of form.querySelectorAll('[name]')) field.value = row[field.name] ?? '';
+  editor.showModal();
+}
+function save(next) {
+  try { localStorage.setItem(key,JSON.stringify(next)); }
+  catch { editor.close(); notify('This browser could not save the change.'); return false; }
+  records = next;
+  editor.close();
+  notify('');
+  render();
+  return true;
+}
+form.onsubmit = event => {
+  event.preventDefault();
+  const row = Object.fromEntries(new FormData(form));
+  for (const field of ['product','category']) {
+    row[field] = row[field].trim();
+    if (!row[field]) { fields[field].focus(); return; }
+  }
+  row.sku = row.sku.trim();
+  if (row.listing && !row.sku) {
+    fields.sku.setCustomValidity('Enter an inventory ID to track the listing.');
+    fields.sku.reportValidity();
+    return;
+  }
+  if (row.listing === 'active' && !row.listedSince) {
+    fields.listedSince.setCustomValidity('Enter the date the item was listed.');
+    fields.listedSince.reportValidity();
+    return;
+  }
+  for (const field of numbers) row[field] = row[field] === '' ? null : Number(row[field]);
+  row.id = editing ?? (globalThis.crypto?.randomUUID?.() || Date.now()+'-'+Math.random());
+  const next = editing ? records.map(record => record.id===editing ? row : record) : [...records,row];
+  if (save(next) && row.listing === 'sold') {
+    byId('inventory-run').click();
+    byId('inventory-run').scrollIntoView({block:'center'});
+    byId('inventory-run').focus({preventScroll:true});
+  }
+};
+for (const field of [fields.sku,fields.listedSince,fields.listing]) {
+  field.addEventListener('input', () => {
+    fields.sku.setCustomValidity('');
+    fields.listedSince.setCustomValidity('');
+  });
+}
+byId('add').onclick = () => openEditor();
+byId('cancel').onclick = () => editor.close();
+byId('remove').onclick = () => { if (confirm('Delete this observation?')) save(records.filter(row => row.id !== editing)); };
+for (const id of ['query','market','sort']) byId(id).addEventListener('input',render);
+byId('export').onclick = () => {
+  const columns = ['product','category','platform','date','sold','active','ratio','price','cost','expenses','target','profit','ceiling','source','notes','sku','listing','listedSince','asking'];
+  const escape = value => {
+    let cell = String(value ?? '');
+    if (typeof value === 'string' && /^\s*[=+\-@]/.test(cell)) cell = "'"+cell;
+    return '"'+cell.replaceAll('"','""')+'"';
+  };
+  const csv = [columns.join(','),...visibleRows().map(row=>columns.map(column=>escape(row[column])).join(','))].join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'swk-outsalers-watchlist.csv';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+const agentKey = 'resale-agent-activity-v1';
+let activity = [];
+try { activity = JSON.parse(localStorage.getItem(agentKey) || '[]'); }
+catch { notify('Agent activity could not be loaded.'); }
+const researchSearch = {
+  eBay: 'https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw=',
+  Whatnot: 'https://www.whatnot.com/search?query=',
+  Poshmark: 'https://poshmark.com/search?query=',
+  Mercari: 'https://www.mercari.com/search/?keyword=',
+  Craigslist: 'https://houston.craigslist.org/search/sss?query=',
+  Grailed: 'https://www.grailed.com/shop?query=',
+  Amazon: 'https://www.amazon.com/s?k=',
+  Depop: 'https://www.depop.com/search/?q='
+};
+const agents = [
+  {name:'Demand Research', task:'Review sales evidence and open matching marketplace searches.', run(row) {
+    const {ratio} = measures(row);
+    const text = [row.product,
+      'Recorded ' + row.date + ' on ' + row.platform + '.',
+      '30-day sales: ' + (row.sold ?? 'unknown') + ' · Active listings: ' + (row.active ?? 'unknown'),
+      'Sales per active listing: ' + (ratio?.toFixed(2) ?? 'unknown'),
+      'Open the searches below to check current comps. Compare the exact model and condition.'].join('\n');
+    return {text,links:Object.entries(researchSearch).map(([name,url]) => [name,url+encodeURIComponent(row.product)])};
+  }},
+  {name:'Sourcing & Margin', task:'Check whether the acquisition cost meets your profit target.', run(row) {
+    const {profit,ceiling} = measures(row);
+    const complete = profit !== null && ceiling !== null;
+    const verdict = complete ? (profit >= row.target ? 'Meets target' : 'Below target') : 'Needs more pricing or cost data';
+    return {text:[row.product, verdict,
+      'Estimated net profit: ' + (profit === null ? 'unknown' : money.format(profit)),
+      'Maximum buy at your target: ' + (ceiling === null ? 'unknown' : money.format(ceiling)),
+      row.price !== null && row.expenses !== null && row.target !== null && row.price-row.expenses<row.target
+        ? 'The target cannot be reached at this sale price, even with free inventory.' : ''].filter(Boolean).join('\n')};
+  }},
+  {name:'Listings & Fulfillment', task:'Prepare a listing draft and a fulfillment checklist.', run(row) {
+    return {text:[row.product, 'Marketplace: ' + row.platform,
+      'Category: ' + row.category,
+      'Reference sold price: ' + (row.price === null ? 'unknown' : money.format(row.price)),
+      'Recorded notes: ' + (row.notes || 'none'),
+      'Before listing: verify model, condition, included accessories, measurements if relevant, and actual photos.',
+      row.platform === 'Craigslist' ? 'After a sale: confirm pickup terms, record payment, and close duplicate listings.'
+      : 'After a sale: confirm order details, pack and ship, record tracking, and close duplicate listings.'].join('\n')};
+  }},
+  {name:'Marketing', task:'Draft social and email promotions for a selected product.', run(row) {
+    const product = row.product;
+    const destination = 'Find it on ' + row.platform + '.';
+    const details = 'Message for photos, condition details, and availability.';
+    const checklist = [
+      'Choose a lead photo that clearly shows the item and model.',
+      'Confirm the asking price and availability. Add the link to your own listing before posting.',
+      row.platform === 'Craigslist'
+        ? 'Include a general pickup area and confirm pickup details with the buyer.'
+        : 'Confirm shipping options and describe any pickup option accurately.',
+      'Track inquiries and sales to see which promotion works.'
+    ];
+    return {text:[
+      product,
+      'Social caption',
+      product + ' in ' + row.category + '. ' + destination + ' ' + details,
+      'Email subject',
+      'Product spotlight: ' + product,
+      'Email preview',
+      'Looking for ' + product + '? ' + destination + ' ' + details,
+      'Launch checklist',
+      ...checklist.map(step => '• ' + step)
+    ].join('\n')};
+  }},
+  {name:'Inventory & Repricing', task:'Flag sold items that are still listed elsewhere and review listings open for 30 days or more.', whole:true, run() {
+    const tracked = records.filter(row => row.sku && row.listing);
+    const soldIds = new Set(tracked.filter(row => row.listing === 'sold').map(row => row.sku.toLowerCase()));
+    const active = tracked.filter(row => row.listing === 'active');
+    const duplicate = active.filter(row => soldIds.has(row.sku.toLowerCase()));
+    const stale = active.filter(row => !soldIds.has(row.sku.toLowerCase()) &&
+      Date.now() - Date.parse(row.listedSince) >= 30 * 86400000);
+    const label = row => row.product + ' (' + row.sku + ') · ' + row.platform;
+    const advice = stale.map(row => {
+      if ([row.price,row.cost,row.expenses,row.target,row.asking].some(value => value == null)) {
+        return label(row) + ' · Fill in sold price, asking price, costs and target to review pricing.';
+      }
+      const floor = Math.round((row.cost + row.expenses + row.target) * 100) / 100;
+      if (row.asking < floor) return label(row) + ' · Asking is below your ' + money.format(floor) + ' floor.';
+      if (row.price < floor) return label(row) + ' · Market comp is below your ' + money.format(floor) + ' floor.';
+      if (row.price >= row.asking) return label(row) + ' · Keep ' + money.format(row.asking) + '. Recorded comp supports it.';
+      return label(row) + ' · Consider ' + money.format(row.price) + ' · Floor ' + money.format(floor) + '.';
+    });
+    return {text:[
+      active.length + ' active listings tracked.',
+      duplicate.length + ' listings to close',
+      ...duplicate.map(row => 'Close manually: ' + label(row)),
+      stale.length + ' listings open for 30 days or more',
+      ...advice,
+      tracked.length ? '' : 'Edit a watchlist row to set its inventory ID, listing status, and listing date. Use the same ID for the same physical item on each marketplace.'
+    ].filter(Boolean).join('\n')};
+  }},
+  {name:'Finance & Payout Reconciliation', task:'Review orders, payout balances, and actual cash received.', whole:true, run() {
+    const rows = finance.orders.map(reconcile);
+    const balances = rows.filter(row => row.balance !== 0);
+    const below = rows.filter(row => !row.balance && row.target !== null && row.profit < row.target);
+    const today = localDate(new Date());
+    const start = new Date();
+    start.setDate(start.getDate() - 6);
+    const week = finance.payouts.filter(row => row.date >= localDate(start) && row.date <= today);
+    const weekClosed = rows.filter(row => row.balance === 0 && row.lastTransaction >= localDate(start) && row.lastTransaction <= today);
+    const totals = ['platform','category'].flatMap(field => {
+      const groups = new Map();
+      for (const row of weekClosed) {
+        groups.set(row[field], (groups.get(row[field]) ?? 0) + row.profit);
+      }
+      return groups.size ? [field === 'platform' ? 'By marketplace' : 'By category', ...[...groups].map(([name,amount]) => name + ' · ' + dollars(amount))] : [];
+    });
+    return {text:[
+      rows.length + ' orders reviewed.',
+      'Cash received in the last 7 days: ' + dollars(week.reduce((total,row) => total + row.amount, 0)),
+      balances.length + ' orders with payout differences.',
+      ...balances.map(row => row.platform + ' ' + row.order + ' · ' + row.status + ' · ' + dollars(Math.abs(row.balance))),
+      below.length + ' reconciled orders below target.',
+      ...below.map(row => row.platform + ' ' + row.order + ' · ' + dollars(row.profit)),
+      'Realized profit on orders reconciled in the last 7 days: ' + dollars(weekClosed.reduce((total,row) => total + row.profit, 0)),
+      ...totals
+    ].filter(Boolean).join('\n'),links:[['Orders & payouts','#finance']]};
+  }},
+  {name:'Operations Lead' , task:'Review the whole watchlist and surface buying decisions.', whole:true, run() {
+    const latest = new Map();
+    for (const row of records) {
+      const key = JSON.stringify([row.platform,row.category.trim().toLowerCase(),row.product.trim().toLowerCase()]);
+      if (!latest.has(key) || latest.get(key).date <= row.date) latest.set(key,row);
+    }
+    const rows = [...latest.values()].map(row => ({...row,...measures(row)}));
+    const qualified = rows.filter(row => row.profit !== null && row.target !== null && row.profit >= row.target && row.sold > 0)
+      .sort((a,b) => b.profit-a.profit);
+    return {text:[rows.length + ' current marketplace observations.',
+      rows.filter(row => row.profit === null || row.target === null || row.sold === null).length + ' need sales or cost inputs.',
+      qualified.length ? 'Top candidates by projected profit:' : 'No candidates have both recorded sales and profit at target.',
+      ...qualified.slice(0,5).map(row => row.product+' · '+row.platform+' · '+money.format(row.profit))].join('\n')};
+  }}
+];
+const agentCards = agents.map(agent => {
+  const card = document.createElement('article');
+  card.className = 'card';
+  const name = document.createElement('h3');
+  name.textContent = agent.name;
+  const task = document.createElement('p');
+  task.textContent = agent.task;
+  card.append(name,task);
+  let select;
+  if (!agent.whole) {
+    const label = document.createElement('label');
+    label.textContent = 'Observation';
+    select = document.createElement('select');
+    label.append(select);
+    card.append(label);
+  }
+  const run = document.createElement('button');
+  run.className = 'primary';
+  if (agent.name === 'Inventory & Repricing') run.id = 'inventory-run';
+  run.textContent = 'Run agent';
+  run.setAttribute('aria-label','Run '+agent.name);
+  const result = document.createElement('div');
+  result.setAttribute('aria-live','polite');
+  card.append(run,result);
+  byId('agentgrid').append(card);
+  run.onclick = () => {
+    const row = select && records.find(record => record.id === select.value);
+    if (select && !row) return;
+    const output = agent.run(row);
+    const next = [{agent:agent.name,time:new Date().toISOString(),...output},...activity].slice(0,50);
+    try { localStorage.setItem(agentKey,JSON.stringify(next)); }
+    catch { notify('This browser could not save agent activity.'); }
+    activity = next;
+    renderActivity();
+  };
+  return {agent,select,run,result};
+});
+function refreshAgentOptions() {
+  for (const {select,run} of agentCards) {
+    if (!select) continue;
+    const selected = select.value;
+    select.replaceChildren(...(records.length ? records.map(row=>new Option(row.product+' · '+row.platform+' · '+row.date,row.id))
+      : [new Option('Add a product first','')]));
+    if (records.some(row=>row.id===selected)) select.value = selected;
+    run.disabled = !records.length;
+    select.disabled = !records.length;
+  }
+}
+function renderActivity() {
+  for (const {agent,result} of agentCards) {
+    const last = activity.find(run => run.agent===agent.name);
+    result.replaceChildren();
+    const status = document.createElement('p');
+    status.textContent = last ? 'Last run '+new Date(last.time).toLocaleString() : 'Ready';
+    result.append(status);
+    if (!last) continue;
+    const output = document.createElement('p');
+    output.className = 'agentresult';
+    output.textContent = last.text;
+    result.append(output);
+    if (!last.links?.length) continue;
+    const links = document.createElement('div');
+    links.className = 'links';
+    for (const [name,url] of last.links) {
+      const link = document.createElement('a');
+      link.href = url;
+      link.textContent = name;
+      if (!url.startsWith('#')) {
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
+      links.append(link);
+    }
+    result.append(links);
+  }
+  byId('noactivity').hidden = Boolean(activity.length);
+  byId('agentlog').replaceChildren(...activity.map(run => {
+    const item = document.createElement('li');
+    item.textContent = new Date(run.time).toLocaleString()+' · '+run.agent+' · '+run.text.split('\n')[0];
+    return item;
+  }));
+}
+const financeKey = 'resale-finance-v1';
+let finance = {orders:[],payouts:[]};
+const financeStatus = message => { byId('financeStatus').textContent = message; };
+try { finance = JSON.parse(localStorage.getItem(financeKey) || 'null') ?? finance; }
+catch { financeStatus('Saved finance records could not be loaded.'); }
+const orderForm = byId('orderForm');
+const payoutForm = byId('payoutForm');
+const cents = value => Math.round(Number(value) * 100);
+const dollars = value => money.format(value / 100);
+const localDate = date => date.toLocaleDateString('sv-SE');
+function reconcile(row) {
+  const transactions = finance.payouts.filter(payout => payout.key === row.key);
+  const received = transactions.reduce((total,payout) => total + payout.amount, 0);
+  const expected = row.gross - row.fees - row.withheld - row.refunds;
+  const balance = expected - received;
+  const status = balance === 0 ? 'Reconciled' : !transactions.length && balance > 0
+    ? 'Missing payout' : balance > 0 ? 'Partial or underpaid' : 'Overpaid or adjustment due';
+  const lastTransaction = transactions.reduce((latest,payout) => payout.date > latest ? payout.date : latest, row.date);
+  return {...row,expected,received,balance,status,lastTransaction,profit:received-row.cost-row.shipping};
+}
+function renderFinance() {
+  const selected = payoutForm.elements.key.value;
+  payoutForm.elements.key.replaceChildren(...finance.orders.map(row =>
+    new Option(row.platform + ' · ' + row.order + ' · ' + row.product,row.key)));
+  if (finance.orders.some(row => row.key === selected)) payoutForm.elements.key.value = selected;
+  payoutForm.querySelector('button').disabled = !finance.orders.length;
+  const body = byId('financeRows');
+  body.replaceChildren();
+  for (const order of finance.orders) {
+    const row = reconcile(order);
+    const tr = body.insertRow();
+    const label = document.createElement('button');
+    label.type = 'button';
+    label.textContent = row.platform + ' ' + row.order + ' · ' + row.product;
+    label.onclick = () => {
+      for (const field of orderForm.querySelectorAll('[name]')) {
+        const value = order[field.name];
+        field.value = typeof value === 'number' ? (value / 100).toFixed(2) : value ?? '';
+      }
+      orderForm.closest('details').open = true;
+      orderForm.elements.order.focus();
+    };
+    tr.insertCell().append(label);
+    for (const value of [dollars(row.expected),dollars(row.received),dollars(row.balance),
+      row.balance === 0 ? dollars(row.profit) : 'Pending reconciliation',row.status]) tr.insertCell().textContent = value;
+  }
+}
+function saveFinance(next,message) {
+  try { localStorage.setItem(financeKey,JSON.stringify(next)); }
+  catch { financeStatus('This browser could not save your finance record.'); return false; }
+  finance = next;
+  renderFinance();
+  financeStatus(message);
+  return true;
+}
+for (const platform of Object.keys(marketplaces)) orderForm.elements.platform.add(new Option(platform,platform));
+for (const form of [orderForm,payoutForm]) form.elements.date.value = localDate(new Date());
+orderForm.onsubmit = event => {
+  event.preventDefault();
+  const row = Object.fromEntries(new FormData(orderForm));
+  for (const field of ['order','product','category']) row[field] = row[field].trim();
+  if (!row.order || !row.product || !row.category) return financeStatus('Enter an order ID, product, and category.');
+  row.key = JSON.stringify([row.platform,row.order]);
+  for (const field of ['gross','cost','fees','withheld','shipping','refunds','target']) {
+    row[field] = row[field] === '' ? null : cents(row[field]);
+  }
+  if (saveFinance({...finance,orders:[...finance.orders.filter(order => order.key !== row.key),row]},'Order saved.')) {
+    orderForm.reset();
+    orderForm.elements.date.value = localDate(new Date());
+  }
+};
+payoutForm.onsubmit = event => {
+  event.preventDefault();
+  const payout = Object.fromEntries(new FormData(payoutForm));
+  payout.ref = payout.ref.trim();
+  if (!payout.ref || !finance.orders.some(row => row.key === payout.key)) return financeStatus('Select an order and enter a transaction reference.');
+  payout.amount = cents(payout.amount);
+  const matches = row => row.key === payout.key && row.ref === payout.ref;
+  if (finance.payouts.some(matches) && !confirm('Update the transaction with this reference for this order?')) return;
+  if (saveFinance({...finance,payouts:[...finance.payouts.filter(row => !matches(row)),payout]},'Transaction saved.')) {
+    payoutForm.elements.ref.value = '';
+    payoutForm.elements.amount.value = '';
+  }
+};
+render();
+renderActivity();
+renderFinance();
+</script></html>
