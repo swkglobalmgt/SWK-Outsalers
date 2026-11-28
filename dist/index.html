@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
 .agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}.brand-line{display:inline-block;margin-left:1rem;font-weight:500;letter-spacing:.01em;color:#d2e0ff}@media(max-width:520px){.brand-line{display:block;margin:.25rem 0 0}}</style>
 <header>SWK Outsellers <span class="brand-line">Look What We Found.</span></header><main>
-<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#customers">Customers</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#marketplaces">Marketplaces</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
+<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#foundDrops">Found Drops</a><a href="#customers">Customers</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#marketplaces">Marketplaces</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
 <section id="testControls" hidden><h2>Test Mode</h2><p>Records here are simulated and stored separately from your business records.</p>
 <div class="tools"><label>Scenario <select id="scenario"><option value="cross">Cross-listed eBay sale</option><option value="cancel">Buyer cancellation</option><option value="return">Buyer return</option><option value="partial">Partial marketplace payout</option></select></label><button id="loadDemo" type="button">Load scenario</button></div><p id="scenarioStatus" role="status"></p></section>
@@ -21,6 +21,17 @@
 <section class="agents" id="buying"><h2>Buying Queue</h2><p>Track sourcing recommendations through approval, purchase, receiving, and inspection.</p>
 <button id="addBuy" type="button">Add recommendation</button><button id="mockBuy" type="button" hidden>Load mock Houston appliance</button>
 <p id="buyingSummary" role="status"></p><div class="scroll" tabindex="0" aria-label="Buying queue"><table><thead><tr><th>Item</th><th>Stage</th><th>Source</th><th>Approved limit</th><th>Paid</th><th>Receiving</th><th>Inventory ID</th></tr></thead><tbody id="buyingRows"></tbody></table></div></section>
+<section class="agents" id="foundDrops"><h2>Found Drops</h2>
+<p>Pick inventory for a private customer-page preview.</p>
+<form id="dropForm"><div class="fields">
+<label>Drop name<input name="title" required maxlength="100" value="Found Drop"></label>
+<label>Next drop teaser<input name="teaser" maxlength="160"></label>
+</div><fieldset><legend>Include items</legend><div id="dropChoices"></div></fieldset>
+<label>Find of the Drop <select name="featured"></select></label>
+<div class="actions"><button class="primary">Save drop draft</button><button type="button" id="mockDrop" hidden>Load mock drop</button></div></form>
+<p id="dropStatus" role="status"></p>
+<section aria-label="Customer page preview"><h3>Customer preview</h3><h2 id="dropTitle"></h2><p>Look What We Found.</p><div class="agentgrid" id="dropCards"></div><p id="dropTeaser"></p></section>
+</section>
 <section class="agents" id="products"><h2>Products</h2><h3>Categories</h3>
 <p>Use the same category across listings and linked orders. Existing category names are available automatically.</p>
 <details><summary>Add a category or subcategory</summary><form id="categoryForm"><div class="fields">
@@ -116,6 +127,7 @@
 <label>Current asking price ($)<input name="asking" type="number" min="0" step=".01"></label>
 <label>Marketplace evidence<select name="evidence"><option value="">Unclassified</option><option value="confirmed">Confirmed 30-day sales</option><option value="sampled">Sampled 30-day sales</option><option value="rank">Category sales rank</option><option value="local">Local listing signals</option></select></label>
 <label>Category rank<input name="categoryRank" type="number" min="1" step="1"></label>
+<label>Live listing URL<input name="listingUrl" type="url" pattern="https?://.+"></label><label>Product photo URL<input name="photoUrl" type="url" pattern="https?://.+"></label>
 <label>Source URL<input name="source" type="url" pattern="https?://.+" placeholder="https://…"></label><label>Condition or notes<input name="notes" maxlength="180"></label></div>
 <details id="buyEditor"><summary>Purchasing and receiving</summary><div class="fields">
 <label>Buying stage<select name="buyStage"><option value="">—</option><option value="recommended">Recommended</option><option value="approved">Approved</option><option value="purchased">Purchased</option><option value="received">Received</option><option value="ready">Ready to list</option></select></label>
@@ -202,6 +214,7 @@ function visibleRows() {
     });
 }
 function render() {
+  renderDrop();
   renderLocalSales();
   renderBuying();
   const rows = visibleRows();
@@ -343,7 +356,7 @@ byId('cancel').onclick = () => editor.close();
 byId('remove').onclick = () => { if (confirm('Delete this observation?')) save(records.filter(row => row.id !== editing)); };
 for (const id of ['query','market','sort']) byId(id).addEventListener('input',render);
 byId('export').onclick = () => {
-  const columns = ['product','category','platform','date','sold','active','ratio','price','cost','expenses','target','profit','ceiling','source','notes','sku','listing','listedSince','asking','model','condition','defects','accessories','tested','photos','inspection','evidence','categoryRank','localStatus','bay','dimensions','loading','pickupAt','buyStage','buySource','buyLimit','buyPaid','buyArrival','buyReceived'];
+  const columns = ['product','category','platform','date','sold','active','ratio','price','cost','expenses','target','profit','ceiling','source','notes','sku','listing','listedSince','asking','model','condition','defects','accessories','tested','photos','inspection','evidence','categoryRank','localStatus','bay','dimensions','loading','pickupAt','listingUrl','photoUrl','buyStage','buySource','buyLimit','buyPaid','buyArrival','buyReceived'];
   const escape = value => {
     let cell = String(value ?? '');
     if (typeof value === 'string' && /^\s*[=+\-@]/.test(cell)) cell = "'"+cell;
@@ -887,6 +900,12 @@ function operationsTasks(through) {
   }
   const sold = new Set(records.filter(row => row.sku && row.listing === 'sold').map(row => row.sku.toLowerCase()));
   for (const row of records) {
+    if (['reserved','scheduled'].includes(row.localStatus) && row.sku && !sold.has(row.sku.toLowerCase())) {
+      for (const listing of records.filter(item => item.id !== row.id && item.platform !== 'Craigslist' &&
+          item.listing === 'active' && item.sku?.toLowerCase() === row.sku.toLowerCase())) {
+        add('Review online listing for Houston hold','Inventory & Repricing',listing,openEditor);
+      }
+    }
     if (missedPickup(row)) add('Review missed Houston pickup','Local Sales & Warehouse Manager',row,openEditor,row.pickupAt.slice(0,10));
     if (row.localStatus === 'pickedUp' && !finance.orders.some(order => order.sku?.toLowerCase() === row.sku?.toLowerCase() &&
         order.platform === row.platform && fulfillmentState(order) !== 'cancelled')) {
@@ -1485,6 +1504,126 @@ function importMockEbay(kind) {
 }
 byId('mockEbayMatched').onclick = () => importMockEbay('matched');
 byId('mockEbayUnmatched').onclick = () => importMockEbay('unmatched');
+const dropKey = storageKey('resale-found-drop-v1');
+const dropForm = byId('dropForm');
+let drop = {title:'Found Drop',teaser:'',ids:[],featured:''};
+try { drop = JSON.parse(localStorage.getItem(dropKey) || 'null') || drop; }
+catch { byId('dropStatus').textContent = 'The saved drop draft could not be loaded.'; }
+const dropStatus = message => { byId('dropStatus').textContent = message; };
+function dropStamp(row) {
+  const sameItemSold = row.sku && records.some(item => item.sku?.toLowerCase() === row.sku.toLowerCase() &&
+    (item.listing === 'sold' || item.localStatus === 'pickedUp'));
+  if (sameItemSold || row.listing === 'sold' || row.localStatus === 'pickedUp') return 'GONE';
+  if (['reserved','scheduled'].includes(row.localStatus)) return 'RESERVED';
+  if (row.localStatus === 'available') return 'HOUSTON PICKUP';
+  if (row.listing === 'active' && row.platform !== 'Craigslist') return 'SHIPS';
+  return 'UNAVAILABLE';
+}
+function syncFeatured() {
+  const select = dropForm.elements.featured;
+  const value = select.value || drop.featured;
+  const ids = new Set(new FormData(dropForm).getAll('items'));
+  select.replaceChildren(new Option('Choose a featured item',''),
+    ...records.filter(row => ids.has(row.id)).map(row => new Option(row.product,row.id)));
+  if (ids.has(value)) select.value = value;
+}
+function renderDrop() {
+  dropForm.elements.title.value = drop.title;
+  dropForm.elements.teaser.value = drop.teaser;
+  const eligible = records.filter(row => row.localStatus || row.listing);
+  byId('dropChoices').replaceChildren(...eligible.map(row => {
+    const label = document.createElement('label');
+    label.style.display = 'block';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.name = 'items';
+    input.value = row.id;
+    input.checked = drop.ids.includes(row.id);
+    input.onchange = syncFeatured;
+    label.append(input,' '+row.product+' · '+row.platform);
+    return label;
+  }));
+  dropForm.elements.featured.value = '';
+  syncFeatured();
+  byId('dropTitle').textContent = drop.title;
+  byId('dropTeaser').textContent = drop.teaser;
+  const selected = eligible.filter(row => drop.ids.includes(row.id)).sort((a,b) =>
+    Number(b.id === drop.featured)-Number(a.id === drop.featured));
+  byId('dropCards').replaceChildren(...selected.map(row => {
+    const card = document.createElement('article');
+    card.className = 'card';
+    const heading = document.createElement('h3');
+    heading.textContent = row.id === drop.featured ? 'Find of the Drop · '+row.product : row.product;
+    card.append(heading);
+    if (/^https?:\/\//i.test(row.photoUrl || '')) {
+      const photo = document.createElement('img');
+      photo.src = row.photoUrl;
+      photo.alt = row.product;
+      photo.loading = 'lazy';
+      photo.referrerPolicy = 'no-referrer';
+      photo.style.maxWidth = '100%';
+      card.append(photo);
+    }
+    const stamp = dropStamp(row);
+    const detail = document.createElement('p');
+    const inspection = inspectionFor(row);
+    detail.textContent = [stamp,row.asking == null ? '' : money.format(row.asking),inspection.condition,
+      inspection.defects ? 'Flaws: '+inspection.defects : ''].filter(Boolean).join(' · ');
+    card.append(detail);
+    if (stamp === 'SHIPS' && /^https?:\/\//i.test(row.listingUrl || '')) {
+      const link = document.createElement('a');
+      link.href = row.listingUrl;
+      link.textContent = 'View marketplace listing';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      card.append(link);
+    }
+    if (stamp === 'HOUSTON PICKUP') {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = testMode ? 'Simulate reservation request' : 'Reservation preview';
+      button.disabled = !testMode;
+      button.onclick = () => {
+        if (!testMode || dropStamp(row) !== 'HOUSTON PICKUP') return;
+        const next = records.map(item => item.id === row.id ? {...item,localStatus:'reserved'} : item);
+        if (save(next)) dropStatus('Mock reservation sent to Local Sales. Review the online listing in Operations.');
+      };
+      card.append(button);
+    }
+    return card;
+  }));
+}
+function saveDrop(next) {
+  try { localStorage.setItem(dropKey,JSON.stringify(next)); }
+  catch { dropStatus('Could not save this drop draft.'); return; }
+  drop = next;
+  renderDrop();
+  dropStatus('Drop draft saved.');
+}
+dropForm.onsubmit = event => {
+  event.preventDefault();
+  const data = new FormData(dropForm);
+  const title = data.get('title').trim();
+  const ids = data.getAll('items');
+  const featured = data.get('featured');
+  if (!title || !ids.includes(featured)) return dropStatus('Enter a drop name and select a featured item.');
+  saveDrop({title,ids,featured,teaser:data.get('teaser').trim()});
+};
+byId('mockDrop').hidden = !testMode;
+byId('mockDrop').onclick = () => {
+  if (!testMode) return;
+  const date = localDate(new Date());
+  const item = {sku:'TEST-DROP-WASHER',product:'[Mock] Whirlpool washer',category:'Appliances',date,listedSince:date,
+    asking:175,cost:80,price:null,expenses:null,target:null,sold:null,active:null,
+    condition:'Tested and running',defects:'Scuff on the lid'};
+  const local = {...item,id:'test-drop-local',platform:'Craigslist',localStatus:'available',bay:'A-03'};
+  const online = {...item,id:'test-drop-online',platform:'eBay',listing:'active'};
+  const shipped = {...item,id:'test-drop-ships',sku:'TEST-DROP-GAME',product:'[Mock] Game controller',
+    category:'Electronics / Gaming',platform:'eBay',listing:'active',asking:25,defects:'Light wear'};
+  const next = [...records,...[local,online,shipped].filter(row => !records.some(saved => saved.id === row.id))];
+  if (save(next)) saveDrop({title:'Houston Found Drop',ids:[local.id,shipped.id],featured:local.id,
+    teaser:'Next drop preview: tools and games.'});
+};
 render();
 renderActivity();
 renderFinance();
