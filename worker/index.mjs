@@ -25,6 +25,45 @@ function validRecords(section, value) {
 
 const json = (data, status = 200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 
+const recordId = (section,row) => section === 'inventory' ? row.id : row.key;
+const patchable = section => ['inventory','finance'].includes(section);
+function applyRecordChanges(section,value,changes) {
+  const rows = section === 'inventory' ? value : value.orders;
+  const result = new Map(rows.map(row => [recordId(section,row),row]));
+  for (const {id,before,after} of changes) {
+    if (JSON.stringify(result.get(id) ?? null) !== JSON.stringify(before)) return null;
+    if (after === null) result.delete(id);
+    else result.set(id,after);
+  }
+  return section === 'inventory' ? [...result.values()] : {...value,orders:[...result.values()]};
+}
+async function patchRecords(db,section,change,actor) {
+  if (!Array.isArray(change?.changes) || !change.changes.length || change.changes.length > 250 ||
+      new Set(change.changes.map(row => row?.id)).size !== change.changes.length ||
+      change.changes.some(row => !row || typeof row.id !== 'string' || !row.id || row.id.length > 500 ||
+        !['before','after'].every(field => row[field] === null ||
+          (row[field] && typeof row[field] === 'object' && recordId(section,row[field]) === row.id)))) {
+    return json({error:'Invalid record changes.'},400);
+  }
+  const event = JSON.stringify({actor,operation:crypto.randomUUID(),records:change.changes.map(({id,before,after}) =>
+    ({id,action:after === null ? 'delete' : before === null ? 'create' : 'update'}))});
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const current = await db.prepare('SELECT revision,payload FROM shared_records WHERE section = ?').bind(section).first();
+    const value = current ? JSON.parse(current.payload) : section === 'inventory' ? [] : {orders:[],payouts:[]};
+    const next = applyRecordChanges(section,value,change.changes);
+    if (!next) return json({error:'A shared record changed. Load the latest version before editing again.'},409);
+    const payload = JSON.stringify(next);
+    const revision = (current?.revision ?? 0)+1;
+    const statement = current
+      ? db.prepare('UPDATE shared_records SET revision=?,payload=?,change_event=? WHERE section=? AND revision=?')
+          .bind(revision,payload,event,section,current.revision)
+      : db.prepare('INSERT INTO shared_records(section,revision,payload,change_event) VALUES(?,1,?,?) ON CONFLICT(section) DO NOTHING')
+          .bind(section,payload,event);
+    if ((await statement.run()).meta.changes) return json({revision,records:next});
+  }
+  return json({error:'Shared records are busy. Retry after loading the latest version.'},409);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -35,15 +74,21 @@ export default {
     try {
       const role = authorize(request,env);
       if (!role) return json({error:'Sign in with an approved account.'},403);
-      const section = url.pathname.slice('/api/shared/'.length);
+      const [section,action,...extra] = url.pathname.slice('/api/shared/'.length).split('/');
+      if (extra.length || (action && (action !== 'history' || !patchable(section)))) return json({error:'Not found'},404);
       if (section === 'session' && request.method === 'GET') return json({role,sections:permissions[role]});
       if (!permissions[role].includes(section)) return json({error:'This section is outside your role.'},403);
       if (!env.DB) return json({error:'Shared database is not available.'},503);
+      if (action === 'history') {
+        if (request.method !== 'GET') return json({error:'Method not allowed'},405);
+        const history = await env.DB.prepare('SELECT occurred_at,event FROM record_history WHERE section=? ORDER BY id DESC LIMIT 25').bind(section).all();
+        return json({history:history.results.map(row => ({at:row.occurred_at,...JSON.parse(row.event)}))});
+      }
       if (request.method === 'GET') {
         const row = await env.DB.prepare('SELECT revision, payload FROM shared_records WHERE section = ?').bind(section).first();
         return json(row ? {revision:row.revision,records:JSON.parse(row.payload)} : {revision:0,records:null});
       }
-      if (request.method !== 'PUT') return json({error:'Method not allowed'},405);
+      if (request.method !== 'PUT' && !(request.method === 'PATCH' && patchable(section))) return json({error:'Method not allowed'},405);
       if (request.headers.get('Origin') !== url.origin || !request.headers.get('Content-Type')?.startsWith('application/json')) {
         return json({error:'Submit from the dashboard.'},403);
       }
@@ -52,6 +97,7 @@ export default {
       let change;
       try { change = JSON.parse(raw); }
       catch { return json({error:'Invalid JSON.'},400); }
+      if (request.method === 'PATCH') return await patchRecords(env.DB,section,change,request.headers.get('oai-authenticated-user-id'));
       if (!Number.isSafeInteger(change?.revision) || change.revision < 0 || !validRecords(section,change.records)) {
         return json({error:'Invalid record set.'},400);
       }

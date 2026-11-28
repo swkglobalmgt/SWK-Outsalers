@@ -22,8 +22,8 @@
 <button type="button" id="loadHoustonMock">Load washer and vendor</button>
 <p id="houstonMockStatus" role="status"></p><ol id="houstonMockSteps"></ol></section>
 <section id="sharedRecords"><h2>Shared records</h2>
-<p>Load the team’s saved records before making changes, then publish the section you updated.</p>
-<div class="tools"><label>Section <select id="sharedSection"></select></label><button id="sharedLoad" type="button" disabled>Load shared records</button><button id="sharedSave" type="button" disabled>Publish local changes</button></div><p role="status" id="sharedStatus">Checking access…</p></section>
+<p>Load shared inventory or finance to enable direct saves for item and order edits. Publish initial browser records, payouts, and other sections manually.</p>
+<div class="tools"><label>Section <select id="sharedSection"></select></label><button id="sharedLoad" type="button" disabled>Load shared records</button><button id="sharedSave" type="button" disabled>Publish local changes</button></div><p role="status" id="sharedStatus">Checking access…</p><button id="sharedHistory" type="button" disabled>Load change history</button><ol id="sharedHistoryRows"></ol></section>
 <div class="stats" id="stats"></div>
 <section><h2>Product watchlist</h2><div class="tools"><input id="query" type="search" placeholder="Search products or categories" aria-label="Search products or categories"><select id="market" aria-label="Filter by marketplace"><option value="">All marketplaces</option></select><select id="sort" aria-label="Sort records"><option value="date">Latest observation</option><option value="sold">Most 30-day sales</option><option value="ratio">Highest sales per active listing</option><option value="profit">Highest net profit</option></select><button id="export">Export CSV</button></div><div class="scroll" tabindex="0" aria-label="Watchlist table"><table><thead><tr><th>Product</th><th>Marketplace</th><th>Observed</th><th>Sold / 30d</th><th>Active</th><th>Sales / active</th><th>Sold price</th><th>Net profit</th><th>Max buy</th><th>Source</th><th>Record</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty"></p></section>
 <details><summary>Marketplace research links</summary><div class="links" id="links"></div><p>Use comparable listings with the same model, condition, and included accessories. Leave counts blank when the marketplace uses a different measure or keeps counts private.</p></details>
@@ -323,6 +323,7 @@ function openEditor(row) {
 function save(next) {
   try { localStorage.setItem(key,JSON.stringify(next)); }
   catch { editor.close(); notify('This browser could not save the change.'); return false; }
+  queueSharedChanges('inventory',records,next);
   records = next;
   editor.close();
   notify('');
@@ -762,6 +763,7 @@ function renderFinance() {
 function saveFinance(next,message) {
   try { localStorage.setItem(financeKey,JSON.stringify(next)); }
   catch { financeStatus('This browser could not save your finance record.'); return false; }
+  queueSharedChanges('finance',finance,next);
   finance = next;
   renderFinance();
   financeStatus(message);
@@ -804,6 +806,7 @@ function markOrderListingSold(order) {
     financeStatus('Order saved. The linked listing could not be marked sold. Save the order again to retry.');
     return false;
   }
+  queueSharedChanges('inventory',records,next);
   records = next;
   render();
   byId('inventory-run').click();
@@ -2044,9 +2047,46 @@ const sharedLoad = byId('sharedLoad');
 const sharedSave = byId('sharedSave');
 const revisions = new Map();
 let syncing = false;
-async function sharedRequest(section,change) {
+const directSections = new Set();
+let directQueue = Promise.resolve();
+let directPending = 0;
+function queueSharedChanges(section,previous,next) {
+  if (testMode || !directSections.has(section)) return;
+  const inventory = section === 'inventory';
+  const index = value => new Map((inventory ? value : value.orders).map(row => [inventory ? row.id : row.key,row]));
+  const before = index(previous);
+  const after = index(next);
+  const changes = [...new Set([...before.keys(),...after.keys()])].flatMap(id => {
+    const old = before.get(id) ?? null;
+    const updated = after.get(id) ?? null;
+    return JSON.stringify(old) === JSON.stringify(updated) ? [] : [{id,before:old,after:updated}];
+  });
+  if (!changes.length) return;
+  directPending++;
+  sharedButtons();
+  notify('Saving changes to shared records…');
+  directQueue = directQueue.then(async () => {
+    if (!directSections.has(section)) return;
+    try {
+      for (let offset = 0; offset < changes.length; offset += 250) {
+        await sharedRequest(section,{changes:changes.slice(offset,offset+250)},'PATCH');
+      }
+      // A record patch can merge concurrent edits. Reload before a whole-section publish.
+      revisions.delete(section);
+      sharedStatus('Record changes saved for the team.');
+      notify('');
+    } catch (error) {
+      revisions.delete(section);
+      directSections.delete(section);
+      sharedStatus(error.message);
+      notify('Shared save failed. Your edit is saved in this browser. Load the latest shared records before retrying.');
+    }
+  }).finally(() => { directPending--; sharedButtons(); });
+}
+
+async function sharedRequest(section,change,method = 'PUT') {
   const response = await fetch('/api/shared/'+section,change === undefined ? {cache:'no-store'} : {
-    method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(change)
+    method,headers:{'Content-Type':'application/json'},body:JSON.stringify(change)
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'Shared records are unavailable.');
@@ -2055,8 +2095,9 @@ async function sharedRequest(section,change) {
 function sharedButtons() {
   const section = sharedPicker.value;
   sharedPicker.disabled = syncing || !sharedPicker.options.length;
-  sharedLoad.disabled = syncing || !section;
-  sharedSave.disabled = syncing || !revisions.has(section);
+  sharedLoad.disabled = syncing || directPending > 0 || !section;
+  byId('sharedHistory').disabled = syncing || !['inventory','finance'].includes(section);
+  sharedSave.disabled = syncing || directPending > 0 || !revisions.has(section);
 }
 async function syncSection(load) {
   const section = sharedPicker.value;
@@ -2075,16 +2116,32 @@ async function syncSection(load) {
         store.set(remote.records);
       }
       revisions.set(section,remote.revision);
+      if (remote.revision && ['inventory','finance'].includes(section)) directSections.add(section);
       sharedStatus(remote.revision ? 'Shared records loaded.' : 'No shared records yet. Publish this browser’s records to start.');
     } else {
       const result = await sharedRequest(section,{revision:revisions.get(section),records:store.get()});
       revisions.set(section,result.revision);
+      if (['inventory','finance'].includes(section)) directSections.add(section);
       sharedStatus('Changes published for the team.');
     }
   } catch (error) { sharedStatus(error.message); }
   finally { syncing = false; sharedButtons(); }
 }
-sharedPicker.onchange = sharedButtons;
+byId('sharedHistory').onclick = async () => {
+  const section = sharedPicker.value;
+  try {
+    const {history} = await sharedRequest(section+'/history');
+    if (section !== sharedPicker.value) return;
+    byId('sharedHistoryRows').replaceChildren(...history.map(entry => {
+      const row = document.createElement('li');
+      row.textContent = entry.at + ' UTC · ' + entry.actor + ' · ' +
+        entry.records.map(record => record.action+' '+record.id).join(', ');
+      return row;
+    }));
+    if (!history.length) sharedStatus('No direct record changes recorded yet.');
+  } catch (error) { sharedStatus(error.message); }
+};
+sharedPicker.onchange = () => { byId('sharedHistoryRows').replaceChildren(); sharedButtons(); };
 sharedLoad.onclick = () => syncSection(true);
 sharedSave.onclick = () => syncSection(false);
 if (testMode) {
