@@ -10,7 +10,53 @@ const permissions = {
 
 const stores = new Map([['outsellers',''],['harbor-test','store:harbor-test:']]);
 const scopedSection = (store,section) => store + section;
-function authorize(request, env, store) {
+const storeSlug = /^[a-z][a-z0-9-]{1,39}$/;
+const setupKey = slug => 'store-setup:'+slug;
+const identity = request => request.headers.get('oai-authenticated-user-id') ?
+  request.headers.get('oai-authenticated-user-email')?.trim().toLowerCase() : null;
+const platformOwner = (request,env) => Boolean(identity(request) && identity(request) === env.OUTSALERS_OWNER_EMAIL?.trim().toLowerCase());
+async function storeSetup(request,env,url) {
+  if (!platformOwner(request,env)) return json({error:'Store setup is restricted to the platform owner.'},403);
+  if (!env.DB) return json({error:'Shared database is not available.'},503);
+  if (request.method === 'GET') {
+    const result = await env.DB.prepare("SELECT revision,payload FROM shared_records WHERE section LIKE 'store-setup:%' ORDER BY section").bind().all();
+    return json({stores:result.results.map(row => ({...JSON.parse(row.payload),revision:row.revision}))});
+  }
+  if (request.method !== 'PUT') return json({error:'Method not allowed'},405);
+  if (request.headers.get('Origin') !== url.origin || !request.headers.get('Content-Type')?.startsWith('application/json')) {
+    return json({error:'Submit from the dashboard.'},403);
+  }
+  const raw = await request.text();
+  if (raw.length > 12000) return json({error:'Store setup is too large.'},413);
+  let form;
+  try { form = JSON.parse(raw); } catch { return json({error:'Invalid store settings.'},400); }
+  const {slug,name,location,timeZone,channels,fulfillment,members,revision} = form ?? {};
+  if (typeof slug !== 'string' || !storeSlug.test(slug) || stores.has(slug) ||
+      typeof name !== 'string' || !name.trim() || name.length > 80 ||
+      typeof location !== 'string' || location.length > 120 ||
+      typeof timeZone !== 'string' || timeZone.length > 80 ||
+      typeof channels !== 'string' || channels.length > 200 ||
+      !['shipping','pickup','both'].includes(fulfillment) || !Number.isSafeInteger(revision) || revision < 0 ||
+      !Array.isArray(members) || !members.length || members.length > 30 ||
+      members.some(row => typeof row?.email !== 'string' || row.email.length > 254 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email) || !Object.hasOwn(permissions,row.role)) ||
+      new Set(members.map(row => row.email.toLowerCase())).size !== members.length ||
+      !members.some(row => row.role === 'owner')) return json({error:'Enter valid store settings and at least one store owner.'},400);
+  try { new Intl.DateTimeFormat('en-US',{timeZone}); } catch { return json({error:'Enter a valid IANA time zone, such as America/Chicago.'},400); }
+  const settings = {slug,name:name.trim(),location:location.trim(),timeZone,channels:channels.trim(),fulfillment,
+    members:members.map(row => ({email:row.email.toLowerCase(),role:row.role})),mode:'test'};
+  const key = setupKey(slug);
+  const statement = revision === 0 ?
+    env.DB.prepare('INSERT INTO shared_records(section,revision,payload) VALUES(?,1,?) ON CONFLICT(section) DO NOTHING').bind(key,JSON.stringify(settings)) :
+    env.DB.prepare('UPDATE shared_records SET revision=?,payload=? WHERE section=? AND revision=?').bind(revision+1,JSON.stringify(settings),key,revision);
+  if (!(await statement.run()).meta.changes) return json({error:'This store changed or already exists. Reload Store Setup.'},409);
+  return json({store:settings,revision:revision+1});
+}
+function authorize(request, env, store, settings) {
+  if (settings) {
+    if (platformOwner(request,env)) return 'owner';
+    return settings.members.find(row => row.email === identity(request))?.role ?? null;
+  }
   if (!request.headers.get('oai-authenticated-user-id')) return null;
   const email = request.headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
   if (!email) return null;
@@ -204,14 +250,23 @@ export default {
     }
     if (!url.pathname.startsWith('/api/shared/')) return json({error:'Not found'},404);
     try {
+      if (url.pathname === '/api/shared/store-setup') return await storeSetup(request,env,url);
       const storeId = url.searchParams.get('store') ?? 'outsellers';
-      if (!stores.has(storeId)) return json({error:'Unknown store.'},404);
-      const store = stores.get(storeId);
-      const role = authorize(request,env,store);
+      let settings = null;
+      if (!stores.has(storeId)) {
+        if (!storeSlug.test(storeId)) return json({error:'Unknown store.'},404);
+        if (!env.DB) return json({error:'Shared database is not available.'},503);
+        const setup = await env.DB.prepare('SELECT payload FROM shared_records WHERE section=?').bind(setupKey(storeId)).first();
+        if (!setup) return json({error:'Unknown store.'},404);
+        settings = JSON.parse(setup.payload);
+      }
+      const store = stores.get(storeId) ?? 'store:'+storeId+':';
+      const role = authorize(request,env,store,settings);
       if (!role) return json({error:'Sign in with an approved account.'},403);
       const [section,action,...extra] = url.pathname.slice('/api/shared/'.length).split('/');
       if (extra.length || (action && (action !== 'history' || !patchable(section)))) return json({error:'Not found'},404);
-      if (section === 'session' && request.method === 'GET') return json({role,store:storeId,sections:permissions[role]});
+      if (section === 'session' && request.method === 'GET') return json({role,store:storeId,sections:permissions[role],platformOwner:platformOwner(request,env),
+        settings:settings ? {name:settings.name,location:settings.location,timeZone:settings.timeZone,channels:settings.channels,fulfillment:settings.fulfillment} : null});
       if (section === 'operations' && !action) {
         if (!env.DB) return json({error:'Shared database is not available.'},503);
         return await operationsEndpoint(request,env,url,role,store);

@@ -49,7 +49,7 @@ main{padding:16px}.workspace-heading{gap:9px}
 }
 </style>
 <header><span class="brand-symbol" aria-hidden="true">SWK</span><strong id="storeName">SWK Outsellers</strong><span class="brand-line" id="storeTagline">Look What We Found.</span><button id="menuToggle" type="button" aria-expanded="false" aria-controls="workspaceNav">Menu</button></header>
-<div id="workspaceShell"><nav id="workspaceNav" aria-label="Dashboard workspaces"><div><p>Workspace</p><a href="#overviewPage">Overview</a><a href="#operations">Operations</a><a href="#agents">Agents</a></div><div><p>Inventory</p><a href="#watchlist">Watchlist</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#vendors">Vendors</a><a href="#topSellers">Top Sellers</a></div><div><p>Sales</p><a href="#marketplaces">Marketplaces</a><a href="#ebayCsv">Order Imports</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a href="#finance">Finance</a></div><div><p>Customers & marketing</p><a href="#customers">Customers</a><a href="#support">Support Queue</a><a href="#foundDrops">Found Drops</a><a href="#social">Social</a><a href="#emailCampaigns">Email Campaigns</a></div><div><p>Settings</p><a href="#storeSettings">Store settings</a><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#testControls" id="testNav" hidden>Test scenarios</a></div></nav><main>
+<div id="workspaceShell"><nav id="workspaceNav" aria-label="Dashboard workspaces"><div><p>Workspace</p><a href="#overviewPage">Overview</a><a href="#operations">Operations</a><a href="#agents">Agents</a></div><div><p>Inventory</p><a href="#watchlist">Watchlist</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#vendors">Vendors</a><a href="#topSellers">Top Sellers</a></div><div><p>Sales</p><a href="#marketplaces">Marketplaces</a><a href="#ebayCsv">Order Imports</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a href="#finance">Finance</a></div><div><p>Customers & marketing</p><a href="#customers">Customers</a><a href="#support">Support Queue</a><a href="#foundDrops">Found Drops</a><a href="#social">Social</a><a href="#emailCampaigns">Email Campaigns</a></div><div><p>Settings</p><a href="#storeSettings">Store settings</a><a id="setupNav" href="#storeSetup" hidden>Store Setup</a><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#testControls" id="testNav" hidden>Test scenarios</a></div></nav><main>
 <div class="top workspace-heading"><h1 id="pageTitle" tabindex="-1">Overview</h1><div class="tools"><span id="workspaceMode"></span><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p id="notice" role="alert" hidden></p>
 <section id="overviewPage"><div class="overview-hero"><h2>Run your resale operation</h2><p id="overviewSummary"></p><div class="tools"><a href="#operations">Open Operations</a><a href="#buying">Review buying queue</a><a href="#localSales">Houston pickups</a></div></div>
@@ -227,7 +227,19 @@ main{padding:16px}.workspace-heading{gap:9px}
 <label>Tagline<input name="tagline" maxlength="100"></label>
 <label>Accent color<input name="accent" type="color" required></label>
 </div><div class="actions"><button class="primary">Save branding</button><button id="brandReset" type="button">Reset branding</button></div></form>
-<p id="brandStatus" role="status"></p><a id="mockBrandLink">Open alternate mock store</a></section></main></div>
+<p id="brandStatus" role="status"></p><a id="mockBrandLink">Open alternate mock store</a></section><section id="storeSetup" hidden><h2>Private Store Setup</h2>
+<p>Create a test workspace and assign access by email. Team members also need an invitation to the private site.</p>
+<form id="setupForm"><div class="fields">
+<label>Store identifier<input name="slug" required maxlength="40" pattern="[a-z](?:[a-z0-9]|-){1,39}" placeholder="example-store"></label>
+<label>Store name<input name="name" required maxlength="80"></label><label>Location<input name="location" maxlength="120"></label>
+<label>Time zone<input name="timeZone" required maxlength="80" value="America/Chicago"></label>
+<label>Sales channels<input name="channels" maxlength="200" placeholder="eBay, local pickup"></label>
+<label>Fulfillment<select name="fulfillment"><option value="shipping">Shipping</option><option value="pickup">Pickup</option><option value="both">Shipping and pickup</option></select></label>
+<label>Store owner email<input name="owner" type="email" required></label>
+<label>Staff roles<textarea name="staff" rows="3" placeholder="staff@example.com, inventory"></textarea></label>
+</div><p>Optional staff roles: inventory, finance, support. Enter one email and role per line, separated by a comma.</p>
+<div class="actions"><button class="primary">Save private test store</button><button type="button" id="resetSetup">New store</button></div></form>
+<p id="setupStatus" role="status"></p><ul id="setupList"></ul></section></main></div>
 <dialog id="editor"><form id="entry"><h2 id="formTitle">Add product</h2><div class="fields">
 <label>Product or model<input name="product" required maxlength="140"></label><label>Category<input name="category" list="categoryOptions" required maxlength="80" placeholder="Tools, games, appliances…"></label>
 <label>Marketplace<select name="platform" required></select></label><label>Observation date<input name="date" type="date" required></label>
@@ -276,14 +288,18 @@ const fields = form.elements;
 const editor = byId('editor');
 const modeUrl = new URL(location.href);
 const testMode = modeUrl.searchParams.get('mode') === 'test';
-const alternateMock = testMode && modeUrl.searchParams.get('store') === 'mock';
+const requestedStore = modeUrl.searchParams.get('store');
+const mockStore = testMode && requestedStore && requestedStore !== 'outsellers' ? requestedStore : '';
+const alternateMock = Boolean(mockStore);
+const harborMock = mockStore === 'mock' || mockStore === 'harbor-test';
+const serverStore = harborMock ? 'harbor-test' : mockStore;
 modeUrl.hash = '';
 if (testMode) { modeUrl.searchParams.delete('mode'); modeUrl.searchParams.delete('store'); }
 else modeUrl.searchParams.set('mode','test');
 byId('modeSwitch').href = modeUrl.href;
 byId('modeSwitch').textContent = testMode ? 'Back to business records' : 'Test Mode';
 byId('testControls').hidden = !testMode;
-const storageKey = name => alternateMock ? name + '-test-mock-store' : testMode ? name + '-test' : name;
+const storageKey = name => alternateMock ? name + (harborMock ? '-test-mock-store' : '-test-store-'+encodeURIComponent(mockStore)) : testMode ? name + '-test' : name;
 const isLegacyMock = row => ['mock-swk-ebay','mock-swk-mercari','mock-swk-support'].includes(row.id) ||
   row.key === JSON.stringify(['eBay','MOCK-1001']);
 const key = storageKey('resale-observations-v1');
@@ -2411,8 +2427,9 @@ campaignForm.onsubmit = event => {
 };
 renderCampaigns();
 const brandKey = storageKey('resale-store-brand-v1');
-const defaultBrand = alternateMock ? {name:'Harbor Supply',mark:'HS',tagline:'Good gear, ready to go.',accent:'#315a86'} :
-  {name:'SWK Outsellers',mark:'SWK',tagline:'Look What We Found.',accent:'#09694f'};
+let defaultBrand = harborMock ?  {name:'Harbor Supply',mark:'HS',tagline:'Good gear, ready to go.',accent:'#315a86'} :
+  (alternateMock ? {name:'Private test store',mark:'SWK',tagline:'',accent:'#09694f'} :
+  {name:'SWK Outsellers',mark:'SWK',tagline:'Look What We Found.',accent:'#09694f'});
 const brandForm = byId('brandForm');
 function applyBrand(brand) {
   byId('storeName').textContent = brand.name;
@@ -2461,7 +2478,7 @@ const workspaceItems = [...document.querySelector('main').children].filter(node 
 const linkById = new Map(workspaceLinks.map(link => [link.hash.slice(1),link]));
 function showWorkspace(target,focus = false) {
   const page = testPages.includes(target) && testMode ? 'testControls' :
-    linkById.has(target) && target !== 'testControls' && (target !== 'sharedRecords' || !testMode || alternateMock) ? target : 'overviewPage';
+    linkById.has(target) && target !== 'testControls' && (target !== 'storeSetup' || !byId('storeSetup').hidden) && (target !== 'sharedRecords' || !testMode || alternateMock) ? target : 'overviewPage';
   for (const item of workspaceItems) {
     const supportWatchlist = page === 'watchlist' && item.matches('details, #stats');
     const testSection = page === 'testControls' && testPages.includes(item.id);
@@ -2724,7 +2741,7 @@ function queueSharedChanges(section,previous,next) {
 }
 
 async function sharedRequest(section,change,method = 'PUT') {
-  const response = await fetch('/api/shared/'+section+(alternateMock ? '?store=harbor-test' : ''),change === undefined ? {cache:'no-store'} : {
+  const response = await fetch('/api/shared/'+section+(alternateMock ? '?store='+encodeURIComponent(serverStore) : ''),change === undefined ? {cache:'no-store'} : {
     method,headers:{'Content-Type':'application/json'},body:JSON.stringify(change)
   });
   const data = await response.json();
@@ -2780,6 +2797,56 @@ byId('sharedHistory').onclick = async () => {
     if (!history.length) sharedStatus('No direct record changes recorded yet.');
   } catch (error) { sharedStatus(error.message); }
 };
+const setupForm = byId('setupForm');
+const setupStatus = message => { byId('setupStatus').textContent = message; };
+let setupRevision = 0;
+function clearSetup() {
+  setupRevision = 0;
+  setupForm.reset();
+  setupForm.elements.slug.readOnly = false;
+}
+byId('resetSetup').onclick = clearSetup;
+async function loadStoreSetup() {
+  try {
+    const {stores} = await sharedRequest('store-setup');
+    byId('setupList').replaceChildren(...stores.map(store => {
+      const item = document.createElement('li');
+      const url = new URL(location.href);
+      url.searchParams.set('mode','test'); url.searchParams.set('store',store.slug); url.hash = 'sharedRecords';
+      const link = document.createElement('a');
+      link.href = url.href;
+      link.textContent = 'Open '+store.name;
+      const edit = document.createElement('button');
+      edit.type = 'button'; edit.textContent = 'Edit setup';
+      edit.onclick = () => {
+        setupRevision = store.revision;
+        for (const field of ['slug','name','location','timeZone','channels','fulfillment']) setupForm.elements[field].value = store[field];
+        setupForm.elements.owner.value = store.members.find(row => row.role === 'owner')?.email || '';
+        setupForm.elements.staff.value = store.members.filter(row => row.role !== 'owner').map(row => row.email+', '+row.role).join('\n');
+        setupForm.elements.slug.readOnly = true;
+      };
+      item.append(link,' ',edit);
+      return item;
+    }));
+  } catch (error) { setupStatus(error.message); }
+}
+setupForm.onsubmit = async event => {
+  event.preventDefault();
+  const {owner,staff,...settings} = Object.fromEntries(new FormData(setupForm));
+  const members = [{email:owner.trim(),role:'owner'},...staff.split('\n').map(line=>line.trim()).filter(Boolean).map(line => {
+    const [email,role] = line.split(',').map(value=>value.trim());
+    return {email,role:['inventory','finance','support'].includes(role) ? role : ''};
+  })];
+  const button = event.submitter;
+  if (button) button.disabled = true;
+  try {
+    await sharedRequest('store-setup',{...settings,members,revision:setupRevision});
+    clearSetup();
+    await loadStoreSetup();
+    setupStatus('Private test workspace saved.');
+  } catch (error) { setupStatus(error.message); }
+  finally { if (button) button.disabled = false; }
+};
 sharedPicker.onchange = () => { byId('sharedHistoryRows').replaceChildren(); sharedButtons(); };
 sharedLoad.onclick = () => syncSection(true);
 sharedSave.onclick = () => syncSection(false);
@@ -2787,12 +2854,23 @@ if (testMode && !alternateMock) {
   byId('sharedRecords').hidden = true;
   byId('sharedNav').hidden = true;
 } else {
-  sharedRequest('session').then(({role,sections}) => {
+  sharedRequest('session').then(({role,sections,settings,platformOwner}) => {
+    if (platformOwner) {
+      byId('setupNav').hidden = false;
+      byId('storeSetup').hidden = false;
+      if (location.hash === '#storeSetup') showWorkspace('storeSetup');
+      loadStoreSetup();
+    }
+    if (settings) {
+      defaultBrand = {...defaultBrand,name:settings.name};
+      if (!validBrand(savedBrand)) applyBrand(defaultBrand);
+      byId('workspaceMode').textContent = [settings.name,'Private test',settings.location,settings.timeZone].filter(Boolean).join(' · ');
+    }
     tasksAvailable = true;
     byId('sharedTasks').hidden = false;
     if (location.hash === '#operations') refreshSharedTasks();
     for (const name of sections) sharedPicker.add(new Option(sharedSections[name].label,name));
-    sharedStatus('Signed in as '+role+' · '+(alternateMock ? 'Harbor Supply test data' : 'SWK Outsellers business data')+'. Select a section to load shared records.');
+    sharedStatus('Signed in as '+role+' · '+(alternateMock ? (settings?.name || 'Harbor Supply')+' test data' : 'SWK Outsellers business data')+'. Select a section to load shared records.');
     sharedButtons();
   }).catch(() => sharedStatus('Shared access is unavailable for this session. Browser records are available.'));
 }
