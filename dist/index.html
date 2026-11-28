@@ -311,8 +311,22 @@ main{padding:16px}.workspace-heading{gap:9px}
 const marketplaces = {
   eBay:'https://www.ebay.com/sh/research', Whatnot:'https://www.whatnot.com/', Poshmark:'https://poshmark.com/',
   Mercari:'https://www.mercari.com/', Craigslist:'https://houston.craigslist.org/search/sss', Grailed:'https://www.grailed.com/',
-  Amazon:'https://www.amazon.com/Best-Sellers/zgbs', Depop:'https://www.depop.com/'
+  Amazon:'https://www.amazon.com/Best-Sellers/zgbs', Depop:'https://www.depop.com/',
+  'Facebook Marketplace':'https://www.facebook.com/marketplace/'
 };
+const pickupMarketplaces = new Set(['Craigslist','Facebook Marketplace']);
+const marketingDestinations = [
+  ['Instagram','#social','Social post'],
+  ['TikTok','#social','Social post'],
+  ['Facebook','#social','Social post'],
+  ['Email','#emailCampaigns','Opted-in customers'],
+  ['Found Drops','#foundDrops','Private product preview'],
+  ['Houston Local Sales','#localSales','Pickup listings'],
+  ...Object.entries(marketplaces).map(([name,url]) => [
+    name,name === 'eBay' ? 'https://www.ebay.com/' : name === 'Amazon' ? 'https://sellercentral.amazon.com/' : url,
+    pickupMarketplaces.has(name) ? 'Local marketplace' : 'Sales marketplace'
+  ])
+];
 const byId = id => document.getElementById(id);
 const form = byId('entry');
 const fields = form.elements;
@@ -565,6 +579,7 @@ const researchSearch = {
   Poshmark: 'https://poshmark.com/search?query=',
   Mercari: 'https://www.mercari.com/search/?keyword=',
   Craigslist: 'https://houston.craigslist.org/search/sss?query=',
+  'Facebook Marketplace': 'https://www.facebook.com/marketplace/search/?query=',
   Grailed: 'https://www.grailed.com/shop?query=',
   Amazon: 'https://www.amazon.com/s?k=',
   Depop: 'https://www.depop.com/search/?q='
@@ -600,13 +615,13 @@ const agents = [
         .map(order => 'Order ' + order.order + ' · ' + fulfillmentLabels[fulfillmentState(order)]),
       ...inspectionFacts(inspectionFor(row)),
       'Before listing: verify model, condition, included accessories, measurements if relevant, and actual photos.',
-      row.platform === 'Craigslist' ? 'After a sale: confirm pickup terms, record payment, and close duplicate listings.'
+      pickupMarketplaces.has(row.platform) ? 'After a sale: confirm pickup terms, record payment, and close duplicate listings.'
       : 'After a sale: confirm order details, pack and ship, record tracking, and close duplicate listings.'].join('\n')};
   }},
   {name:'Marketing', task:'Draft Found Drop social posts, email copy, and item highlights.', run(row) {
     const product = row.product;
     const sold = ['sold','closed'].includes(row.listing) || row.localStatus === 'pickedUp';
-    const local = Boolean(row.localStatus) || row.platform === 'Craigslist';
+    const local = Boolean(row.localStatus) || pickupMarketplaces.has(row.platform);
     const held = ['reserved','scheduled'].includes(row.localStatus);
     const stamp = row.listing === 'closed' ? 'CLOSED' : sold ? 'GONE' : held ? 'RESERVED' :
       local ? 'HOUSTON PICKUP' : 'SHIPS';
@@ -761,6 +776,24 @@ const agentCards = agents.map(agent => {
   const task = document.createElement('p');
   task.textContent = agent.task;
   card.append(name,task);
+  if (agent.name === 'Marketing') {
+    const heading = document.createElement('h4');
+    heading.textContent = 'Where to promote or list';
+    const list = document.createElement('ul');
+    for (const [label,url,purpose] of marketingDestinations) {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.textContent = label;
+      link.href = url;
+      if (url.startsWith('https://')) {
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
+      item.append(link,' · '+purpose);
+      list.append(item);
+    }
+    card.append(heading,list);
+  }
   let select;
   if (!agent.whole) {
     const label = document.createElement('label');
@@ -859,7 +892,7 @@ function reconcile(row) {
 }
 const fulfillmentLabels = {pack:'Ready to pack',shipped:'Shipped',delivered:'Delivered',
   pickup:'Awaiting pickup scheduling',scheduled:'Pickup scheduled',pickedUp:'Picked up',cancelled:'Cancelled'};
-const fulfillmentState = row => row.fulfillment || (row.platform === 'Craigslist' ? 'pickup' : 'pack');
+const fulfillmentState = row => row.fulfillment || (pickupMarketplaces.has(row.platform) ? 'pickup' : 'pack');
 function editOrder(order) {
   revealWorkspace('finance');
   if (order.customerId && !Array.from(orderForm.elements.customerId.options).some(option => option.value === order.customerId)) {
@@ -2054,7 +2087,7 @@ function dropStamp(row) {
   if (sameItemSold || row.listing === 'sold' || row.localStatus === 'pickedUp') return 'GONE';
   if (['reserved','scheduled'].includes(row.localStatus)) return 'RESERVED';
   if (row.localStatus === 'available') return 'HOUSTON PICKUP';
-  if (row.listing === 'active' && row.platform !== 'Craigslist') return 'SHIPS';
+  if (row.listing === 'active') return pickupMarketplaces.has(row.platform) ? 'HOUSTON PICKUP' : 'SHIPS';
   return 'UNAVAILABLE';
 }
 function syncFeatured() {
@@ -2116,7 +2149,7 @@ function renderDrop() {
       link.rel = 'noopener noreferrer';
       card.append(link);
     }
-    if (stamp === 'HOUSTON PICKUP') {
+    if (stamp === 'HOUSTON PICKUP' && row.localStatus === 'available') {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = testMode ? 'Simulate reservation request' : 'Reservation preview';

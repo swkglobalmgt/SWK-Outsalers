@@ -230,7 +230,7 @@ function activeTasks(inventory,finance) {
       tasks.set(id,{id,kind,target,product:order.product,platform:order.platform,due});
     };
     const sku = normalizedSku(order);
-    const status = order.fulfillment || (order.platform === 'Craigslist' ? 'pickup' : 'pack');
+    const status = order.fulfillment || (['Craigslist','Facebook Marketplace'].includes(order.platform) ? 'pickup' : 'pack');
     if (order.importedSku && !sku && status !== 'cancelled') add('sku');
     if (sku && holds.has(sku) && !['cancelled','pickup','scheduled','pickedUp'].includes(status)) {
       const row = holds.get(sku);
