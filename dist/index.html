@@ -7,6 +7,10 @@
 <p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
 <section id="testControls" hidden><h2>Test Mode</h2><p>Records here are simulated and stored separately from your business records.</p>
 <div class="tools"><label>Scenario <select id="scenario"><option value="cross">Cross-listed eBay sale</option><option value="cancel">Buyer cancellation</option><option value="return">Buyer return</option><option value="partial">Partial marketplace payout</option></select></label><button id="loadDemo" type="button">Load scenario</button></div><p id="scenarioStatus" role="status"></p></section>
+<section id="ebayImport" hidden><h2>Mock eBay order import</h2>
+<p>Use Test Mode to check how imported orders reach Inventory, Fulfillment, and Finance.</p>
+<div class="tools"><button id="seedEbayStock" type="button">Load sample inventory</button><button id="mockEbayMatched" type="button">Import matched order</button><button id="mockEbayUnmatched" type="button">Import unmatched order</button></div>
+<p id="ebayImportStatus" role="status"></p></section>
 <section id="sharedRecords"><h2>Shared records</h2>
 <p>Load the team’s saved records before making changes, then publish the section you updated.</p>
 <div class="tools"><label>Section <select id="sharedSection"></select></label><button id="sharedLoad" type="button" disabled>Load shared records</button><button id="sharedSave" type="button" disabled>Publish local changes</button></div><p role="status" id="sharedStatus">Checking access…</p></section>
@@ -455,12 +459,12 @@ const agents = [
   {name:'Finance & Payout Reconciliation', task:'Review orders, payout balances, and actual cash received.', whole:true, run() {
     const rows = finance.orders.map(reconcile);
     const balances = rows.filter(row => row.balance !== 0);
-    const below = rows.filter(row => !row.balance && row.target !== null && row.profit < row.target);
+    const below = rows.filter(row => !row.balance && row.target !== null && row.profit !== null && row.profit < row.target);
     const today = localDate(new Date());
     const start = new Date();
     start.setDate(start.getDate() - 6);
     const week = finance.payouts.filter(row => row.date >= localDate(start) && row.date <= today);
-    const weekClosed = rows.filter(row => row.balance === 0 && row.lastTransaction >= localDate(start) && row.lastTransaction <= today);
+    const weekClosed = rows.filter(row => row.balance === 0 && row.profit !== null && row.lastTransaction >= localDate(start) && row.lastTransaction <= today);
     const totals = ['platform','category'].flatMap(field => {
       const groups = new Map();
       for (const row of weekClosed) {
@@ -634,7 +638,7 @@ function reconcile(row) {
   const status = balance === 0 ? 'Reconciled' : !transactions.length && balance > 0
     ? 'Missing payout' : balance > 0 ? 'Partial or underpaid' : 'Overpaid or adjustment due';
   const lastTransaction = transactions.reduce((latest,payout) => payout.date > latest ? payout.date : latest, row.date);
-  return {...row,expected,received,balance,status,lastTransaction,profit:received-row.cost-row.shipping};
+  return {...row,expected,received,balance,status,lastTransaction,profit:row.cost == null ? null : received-row.cost-row.shipping};
 }
 const fulfillmentLabels = {pack:'Ready to pack',shipped:'Shipped',delivered:'Delivered',
   pickup:'Awaiting pickup scheduling',scheduled:'Pickup scheduled',pickedUp:'Picked up',cancelled:'Cancelled'};
@@ -694,7 +698,7 @@ function renderFinance() {
     label.onclick = () => editOrder(order);
     tr.insertCell().append(label);
     for (const value of [dollars(row.expected),dollars(row.received),dollars(row.balance),
-      row.balance === 0 ? dollars(row.profit) : 'Pending reconciliation',row.status]) tr.insertCell().textContent = value;
+      row.balance !== 0 ? 'Pending reconciliation' : row.profit == null ? 'Acquisition cost needed' : dollars(row.profit),row.status]) tr.insertCell().textContent = value;
   }
 }
 function saveFinance(next,message) {
@@ -714,28 +718,39 @@ orderForm.onsubmit = event => {
   row.category = linkedCategory(row.sku,row.platform) || row.category;
   if (!row.order || !row.product || !row.category) return financeStatus('Enter an order ID, product, and category.');
   row.key = JSON.stringify([row.platform,row.order]);
+  const previousOrder = finance.orders.find(order => order.key === row.key);
+  if (previousOrder?.importedSku) {
+    row.importedSku = previousOrder.importedSku;
+    if (row.sku && !records.some(item => item.sku?.toLowerCase() === row.sku.toLowerCase())) {
+      return financeStatus('Choose an Inventory ID that exists in the watchlist or leave it blank for review.');
+    }
+  }
   for (const field of ['gross','cost','fees','withheld','shipping','refunds','target']) {
     row[field] = row[field] === '' ? null : cents(row[field]);
   }
   if (saveFinance({...finance,orders:[...finance.orders.filter(order => order.key !== row.key),row]},'Order saved.')) {
     orderForm.reset();
     orderForm.elements.date.value = localDate(new Date());
-    if (row.sku && fulfillmentState(row) !== 'cancelled') {
-      const sku = row.sku.toLowerCase();
-      const next = records.map(item => item.listing === 'active' && item.platform === row.platform &&
-        item.sku?.toLowerCase() === sku ? {...item,listing:'sold'} : item);
-      if (next.some((item,index) => item !== records[index])) {
-        try {
-          localStorage.setItem(key,JSON.stringify(next));
-          records = next;
-          render();
-          byId('inventory-run').click();
-          financeStatus('Order saved and linked listing marked sold. Check Inventory & Repricing for other listings to close.');
-        } catch { financeStatus('Order saved. The linked listing could not be marked sold. Save the order again to retry.'); }
-      }
-    }
+    markOrderListingSold(row);
   }
 };
+function markOrderListingSold(order) {
+  if (!order.sku || fulfillmentState(order) === 'cancelled') return true;
+  const sku = order.sku.toLowerCase();
+  const next = records.map(item => item.listing === 'active' && item.platform === order.platform &&
+    item.sku?.toLowerCase() === sku ? {...item,listing:'sold'} : item);
+  if (!next.some((item,index) => item !== records[index])) return true;
+  try { localStorage.setItem(key,JSON.stringify(next)); }
+  catch {
+    financeStatus('Order saved. The linked listing could not be marked sold. Save the order again to retry.');
+    return false;
+  }
+  records = next;
+  render();
+  byId('inventory-run').click();
+  financeStatus('Order saved and linked listing marked sold. Check Inventory & Repricing for other listings to close.');
+  return true;
+}
 payoutForm.onsubmit = event => {
   event.preventDefault();
   const payout = Object.fromEntries(new FormData(payoutForm));
@@ -843,7 +858,16 @@ function operationsTasks(through) {
   const add = (title,owner,row,open,due = '') => tasks.push({title,owner,row,open,due});
   for (const order of finance.orders) {
     const state = fulfillmentState(order);
-    if (['pack','pickup','scheduled'].includes(state) && (!order.fulfillBy || order.fulfillBy <= through)) {
+    const sku = order.sku?.toLowerCase();
+    if (order.importedSku && !sku && state !== 'cancelled') {
+      add('Match eBay SKU ' + order.importedSku,'Inventory & Repricing',order,editOrder);
+    }
+    if (order.platform === 'eBay' && sku && state !== 'cancelled') {
+      for (const item of records.filter(row => row.sku?.toLowerCase() === sku && ['reserved','scheduled'].includes(row.localStatus))) {
+        add('Resolve Houston pickup conflict','Local Sales & Warehouse Manager',item,openEditor,item.pickupAt?.slice(0,10));
+      }
+    }
+    if ((!order.importedSku || sku) && ['pack','pickup','scheduled'].includes(state) && (!order.fulfillBy || order.fulfillBy <= through)) {
       const title = !order.fulfillBy ? 'Set fulfillment deadline' : state === 'pack' ? 'Prepare shipment' : 'Coordinate pickup';
       add(title,'Listings & Fulfillment',order,editOrder,order.fulfillBy);
     }
@@ -1409,6 +1433,52 @@ messageForm.onsubmit = event => {
   const next = customers.map(row => row.id === customerId ? {...row,messages:[message,...(row.messages ?? [])]} : row);
   if (saveCustomers(next,'Conversation logged.')) messageForm.elements.body.value = '';
 };
+function mockEbayOrder(kind,date) {
+  const matched = kind === 'matched';
+  const order = matched ? 'TEST-EBAY-2001' : 'TEST-EBAY-2002';
+  const importedSku = matched ? 'TEST-EBAY-SAW' : 'TEST-EBAY-UNKNOWN';
+  return {key:JSON.stringify(['eBay',order]),platform:'eBay',order,importedSku,
+    product:matched ? '[Mock] Portable table saw' : '[Mock] Cordless blower',
+    category:matched ? 'Power Tools' : 'Household Items / Lawn / Equipment',
+    date,fulfillBy:date,fulfillment:'pack',gross:15000,fees:1800,withheld:0,shipping:0,refunds:0,target:null};
+}
+function prepareEbayImport(incoming,inventory,orders) {
+  const existing = orders.find(row => row.key === incoming.key);
+  if (existing) return {order:existing,duplicate:true};
+  const match = inventory.find(row => row.platform === 'eBay' && row.listing === 'active' &&
+    row.sku?.toLowerCase() === incoming.importedSku.toLowerCase());
+  return {order:{...incoming,sku:match?.sku || '',cost:match?.cost == null ? null : cents(match.cost)},duplicate:false};
+}
+byId('ebayImport').hidden = !testMode;
+const ebayImportStatus = message => { byId('ebayImportStatus').textContent = message; };
+byId('seedEbayStock').onclick = () => {
+  if (!testMode) return;
+  const date = localDate(new Date());
+  const source = mockEbayOrder('matched',date);
+  const item = {product:source.product,category:source.category,sku:source.importedSku,date,listedSince:date,
+    asking:150,cost:65,price:null,expenses:null,target:null,sold:null,active:null,notes:'Simulated eBay import inventory.'};
+  const sample = [
+    {...item,id:'mock-ebay-saw-listing',platform:'eBay',listing:'active'},
+    {...item,id:'mock-ebay-saw-houston',platform:'Craigslist',listing:'active',localStatus:'reserved',bay:'B-02'}
+  ];
+  const next = [...records,...sample.filter(entry => !records.some(row => row.id === entry.id))];
+  if (save(next)) ebayImportStatus('Sample inventory ready. Import the matched order to test the Houston reservation conflict.');
+};
+function importMockEbay(kind) {
+  if (!testMode) return;
+  const incoming = mockEbayOrder(kind,localDate(new Date()));
+  const {order,duplicate} = prepareEbayImport(incoming,records,finance.orders);
+  if (kind === 'matched' && !duplicate && !order.sku) return ebayImportStatus('Load sample inventory first.');
+  if (!duplicate && !saveFinance({...finance,orders:[...finance.orders,order]},'Mock eBay order imported.')) {
+    return ebayImportStatus('Could not save the mock order.');
+  }
+  if (!markOrderListingSold(order)) return ebayImportStatus('Order saved. Retry this import to update its listing.');
+  ebayImportStatus(duplicate ? 'Order already exists. No duplicate was created.' :
+    order.sku ? 'Order imported. Check Operations for the pickup conflict and Fulfillment for the shipment.' :
+    'Order imported. Open Operations to match its SKU.');
+}
+byId('mockEbayMatched').onclick = () => importMockEbay('matched');
+byId('mockEbayUnmatched').onclick = () => importMockEbay('unmatched');
 render();
 renderActivity();
 renderFinance();
