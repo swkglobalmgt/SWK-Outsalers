@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
 .agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}.brand-line{display:inline-block;margin-left:1rem;font-weight:500;letter-spacing:.01em;color:#d2e0ff}@media(max-width:520px){.brand-line{display:block;margin:.25rem 0 0}}</style>
 <header>SWK Outsellers <span class="brand-line">Look What We Found.</span></header><main>
-<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#foundDrops">Found Drops</a><a href="#customers">Customers</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#marketplaces">Marketplaces</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
+<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#social">Social</a><a href="#foundDrops">Found Drops</a><a href="#customers">Customers</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#marketplaces">Marketplaces</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
 <section id="testControls" hidden><h2>Test Mode</h2><p>Records here are simulated and stored separately from your business records.</p>
 <div class="tools"><label>Scenario <select id="scenario"><option value="cross">Cross-listed eBay sale</option><option value="cancel">Buyer cancellation</option><option value="return">Buyer return</option><option value="partial">Partial marketplace payout</option></select></label><button id="loadDemo" type="button">Load scenario</button></div><p id="scenarioStatus" role="status"></p></section>
@@ -114,7 +114,23 @@
 <details><summary>Log a conversation</summary><form id="messageForm"><div class="fields">
 <label>Customer<select name="customerId" class="customer-picker" required></select></label><label>Channel<select name="channel"><option>Email</option><option>Phone</option><option>Text</option><option>Marketplace</option></select></label>
 <label>Direction<select name="direction"><option>Inbound</option><option>Outbound</option></select></label><label>Date<input name="date" type="date" required></label><label>Message or call notes<textarea name="body" required maxlength="2000" rows="4"></textarea></label></div><div class="actions"><button class="primary">Log conversation</button></div></form></details>
-<p id="customerStatus" role="status"></p><div id="customerCards" class="agentgrid"></div></section></main>
+<p id="customerStatus" role="status"></p><div id="customerCards" class="agentgrid"></div></section><section class="agents" id="social"><h2>Social Publishing Queue</h2>
+<p>Schedule in Houston time. Publish on the platform, then log the live link here.</p>
+<details id="socialEditor"><summary>Add or edit a post</summary><form id="socialForm"><div class="fields">
+<label>Post name<input name="title" required maxlength="120"></label>
+<label>Platform<select name="platform"><option>Instagram</option><option>TikTok</option><option>Facebook</option></select></label>
+<label>Found Drop<select name="dropTitle"></select></label>
+<label>Reviewer<input name="reviewer" maxlength="120"></label>
+<label>Publish time<input name="publishAt" type="datetime-local"></label>
+<label>Media URL<input name="media" type="url" pattern="https?://.+"></label>
+<label>Live post URL<input name="url" type="url" pattern="https?://.+"></label>
+<label>Status<select name="stage"><option>Draft</option><option>Approved</option><option>Scheduled</option><option>Posted</option></select></label>
+<label>Caption<textarea name="caption" required maxlength="2200" rows="4"></textarea></label>
+</div><div class="actions"><button class="primary">Save post</button><button type="button" id="newSocial">Start new post</button></div></form></details>
+<p id="socialStatus" role="status"></p>
+<label>Calendar month <input id="socialMonth" type="month"></label>
+<div class="scroll" tabindex="0" aria-label="Social publishing calendar"><table><thead><tr><th>Post</th><th>Platform</th><th>Found Drop</th><th>Reviewer</th><th>Publish time</th><th>Status</th><th>Live link</th></tr></thead><tbody id="socialRows"></tbody></table></div>
+<p id="socialEmpty"></p></section></main>
 <dialog id="editor"><form id="entry"><h2 id="formTitle">Add product</h2><div class="fields">
 <label>Product or model<input name="product" required maxlength="140"></label><label>Category<input name="category" list="categoryOptions" required maxlength="80" placeholder="Tools, games, appliances…"></label>
 <label>Marketplace<select name="platform" required></select></label><label>Observation date<input name="date" type="date" required></label>
@@ -446,7 +462,7 @@ const agents = [
       '• Show the actual item, its price, and any flaws.',
       '• Confirm current availability, shipping or pickup details, and your own listing link before posting.',
       '• Update the post when the item sells.'
-    ].join('\n')};
+    ].join('\n'),links:[['Social Publishing Queue','#social']]};
   }},
   {name:'Inventory & Repricing', task:'Flag sold items that are still listed elsewhere and review listings open for 30 days or more.', whole:true, run() {
     const tracked = records.filter(row => row.sku && row.listing);
@@ -1598,6 +1614,7 @@ function saveDrop(next) {
   catch { dropStatus('Could not save this drop draft.'); return; }
   drop = next;
   renderDrop();
+  socialDropOptions();
   dropStatus('Drop draft saved.');
 }
 dropForm.onsubmit = event => {
@@ -1624,12 +1641,91 @@ byId('mockDrop').onclick = () => {
   if (save(next)) saveDrop({title:'Houston Found Drop',ids:[local.id,shipped.id],featured:local.id,
     teaser:'Next drop preview: tools and games.'});
 };
+const socialKey = storageKey('resale-social-v1');
+const socialForm = byId('socialForm');
+const socialMonth = byId('socialMonth');
+let socialPosts = [];
+let editingSocial = null;
+const socialStatus = message => { byId('socialStatus').textContent = message; };
+try { socialPosts = JSON.parse(localStorage.getItem(socialKey) || '[]'); }
+catch { socialStatus('Saved social posts could not be loaded.'); }
+function socialDropOptions(selected = socialForm.elements.dropTitle.value) {
+  const titles = [...new Set([drop.ids.length ? drop.title : '',selected].filter(Boolean))];
+  socialForm.elements.dropTitle.replaceChildren(new Option('No drop linked',''),...titles.map(title => new Option(title,title)));
+  socialForm.elements.dropTitle.value = selected;
+}
+function socialError(row) {
+  if (!row.title || !row.caption) return 'Enter a post name and caption.';
+  if (row.stage !== 'Draft' && !row.reviewer) return 'Record the reviewer before approving this post.';
+  if (['Scheduled','Posted'].includes(row.stage) && !row.publishAt) return 'Enter a publish time.';
+  if (row.stage === 'Posted' && !/^https?:\/\//i.test(row.url)) return 'Enter the live post link.';
+  return '';
+}
+function renderSocial() {
+  const month = socialMonth.value;
+  const posts = socialPosts.filter(row => !month || row.publishAt.startsWith(month))
+    .sort((a,b) => (a.publishAt || '9999').localeCompare(b.publishAt || '9999'));
+  byId('socialEmpty').textContent = posts.length ? '' : 'No posts in this view.';
+  const body = byId('socialRows');
+  body.replaceChildren();
+  for (const row of posts) {
+    const tr = body.insertRow();
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.textContent = row.title;
+    edit.onclick = () => {
+      editingSocial = row.id;
+      socialDropOptions(row.dropTitle);
+      for (const field of socialForm.querySelectorAll('[name]')) field.value = row[field.name] ?? '';
+      byId('socialEditor').open = true;
+      socialForm.elements.title.focus();
+    };
+    tr.insertCell().append(edit);
+    for (const value of [row.platform,row.dropTitle,row.reviewer,row.publishAt.replace('T',' '),row.stage]) {
+      tr.insertCell().textContent = value || '—';
+    }
+    const live = tr.insertCell();
+    if (/^https?:\/\//i.test(row.url)) {
+      const link = document.createElement('a');
+      link.href = row.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Open post';
+      live.append(link);
+    } else live.textContent = '—';
+  }
+}
+byId('newSocial').onclick = () => {
+  editingSocial = null;
+  socialForm.reset();
+  socialDropOptions('');
+  socialStatus('');
+};
+socialMonth.oninput = renderSocial;
+socialForm.onsubmit = event => {
+  event.preventDefault();
+  const row = Object.fromEntries([...new FormData(socialForm)].map(([key,value]) => [key,value.trim()]));
+  const error = socialError(row);
+  if (error) return socialStatus(error);
+  row.id = editingSocial ?? crypto.randomUUID();
+  const next = [...socialPosts.filter(item => item.id !== row.id),row];
+  try { localStorage.setItem(socialKey,JSON.stringify(next)); }
+  catch { return socialStatus('This browser could not save the post.'); }
+  socialPosts = next;
+  byId('newSocial').click();
+  socialMonth.value = '';
+  renderSocial();
+  socialStatus('Post saved.');
+};
+socialDropOptions();
+renderSocial();
 render();
 renderActivity();
 renderFinance();
 renderSupport();
 renderCustomers();
 const sharedSections = {
+  social:{label:'Social publishing queue',key:socialKey,get:()=>socialPosts,set:value=>{socialPosts=value; renderSocial();}},
   customers:{label:'Customer records',key:customerKey,get:()=>customers,set:value=>{customers=value; renderCustomers();}},
   categories:{label:'Product categories',key:categoryKey,get:()=>categories,set:value=>{categories=value; renderMarketplace();}},
   inventory:{label:'Inventory & watchlist',key,get:()=>records,set:value=>{records=value; render();}},
