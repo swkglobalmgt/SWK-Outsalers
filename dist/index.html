@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
 .agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}</style>
 <header>SWK Outsalers</header><main>
-<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#products">Products</a><a href="#marketplaces">Marketplaces</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
+<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#products">Products</a><a href="#marketplaces">Marketplaces</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
 <section id="testControls" hidden><h2>Test Mode</h2><p>Records here are simulated and stored separately from your business records.</p>
 <div class="tools"><label>Scenario <select id="scenario"><option value="cross">Cross-listed eBay sale</option><option value="cancel">Buyer cancellation</option><option value="return">Buyer return</option><option value="partial">Partial marketplace payout</option></select></label><button id="loadDemo" type="button">Load scenario</button></div><p id="scenarioStatus" role="status"></p></section>
@@ -42,7 +42,10 @@
 <section class="agents" id="operations"><h2>Operations Queue</h2>
 <p id="operationsSummary" role="status"></p>
 <div class="scroll" tabindex="0" aria-label="Operations tasks"><table><thead><tr><th>Task</th><th>Owner</th><th>Due</th><th>Record</th></tr></thead><tbody id="operationsRows"></tbody></table></div></section>
-<section class="agents" id="agents"><h2>Agents</h2><p>Run an agent on demand. Each uses this browser's watchlist and records its latest result below.</p><div class="agentgrid" id="agentgrid"></div><details><summary>Agent activity</summary><ol class="agentlog" id="agentlog"></ol><p id="noactivity">No runs yet.</p></details></section><section class="agents" id="fulfillment"><h2>Fulfillment Queue</h2>
+<section class="agents" id="agents"><h2>Agents</h2><p>Run an agent on demand. Each uses this browser's watchlist and records its latest result below.</p><div class="agentgrid" id="agentgrid"></div><details><summary>Agent activity</summary><ol class="agentlog" id="agentlog"></ol><p id="noactivity">No runs yet.</p></details></section><section class="agents" id="localSales"><h2>Houston Local Sales</h2><p>Warehouse pickup by appointment in Houston, TX.</p>
+<button id="addLocal" type="button">Add local item</button><p id="localSummary" role="status"></p>
+<div class="scroll" tabindex="0" aria-label="Houston pickup inventory"><table><thead><tr><th>Item</th><th>Status</th><th>Bay</th><th>Dimensions</th><th>Asking</th><th>Pickup (Houston time)</th><th>Loading</th></tr></thead><tbody id="localRows"></tbody></table></div></section>
+<section class="agents" id="fulfillment"><h2>Fulfillment Queue</h2>
 <p>Every recorded order appears here. Select an order to update its deadline, tracking, status, or shipping cost.</p>
 <p id="fulfillmentSummary" role="status"></p>
 <div class="scroll" tabindex="0" aria-label="Fulfillment orders"><table><thead><tr><th>Order</th><th>Inventory ID</th><th>Due</th><th>Status</th><th>Tracking</th><th>Shipping cost</th></tr></thead><tbody id="fulfillmentRows"></tbody></table></div></section>
@@ -96,7 +99,11 @@
 <label>Marketplace evidence<select name="evidence"><option value="">Unclassified</option><option value="confirmed">Confirmed 30-day sales</option><option value="sampled">Sampled 30-day sales</option><option value="rank">Category sales rank</option><option value="local">Local listing signals</option></select></label>
 <label>Category rank<input name="categoryRank" type="number" min="1" step="1"></label>
 <label>Source URL<input name="source" type="url" pattern="https?://.+" placeholder="https://…"></label><label>Condition or notes<input name="notes" maxlength="180"></label></div>
-<details><summary>Receiving inspection</summary><div class="fields">
+<details id="localEditor"><summary>Houston local sale</summary><div class="fields">
+<label>Local status<select name="localStatus"><option value="">—</option><option value="available">Available</option><option value="reserved">Reserved</option><option value="scheduled">Pickup scheduled</option><option value="pickedUp">Picked up</option></select></label>
+<label>Warehouse bay<input name="bay" maxlength="100"></label><label>Dimensions<input name="dimensions" maxlength="100"></label>
+<label>Loading requirements<input name="loading" maxlength="180"></label><label>Pickup appointment (Houston time)<input name="pickupAt" type="datetime-local"></label>
+</div></details><details><summary>Receiving inspection</summary><div class="fields">
 <label>Exact model or part number<input name="model" maxlength="140"></label>
 <label>Condition notes<input name="condition" maxlength="300"></label>
 <label>Defects or wear<input name="defects" maxlength="300"></label>
@@ -169,6 +176,7 @@ function visibleRows() {
     });
 }
 function render() {
+  renderLocalSales();
   const rows = visibleRows();
   const tbody = byId('rows');
   tbody.replaceChildren();
@@ -220,6 +228,7 @@ function render() {
 }
 function openEditor(row) {
   form.reset();
+  fields.pickupAt.setCustomValidity('');
   fields.sku.setCustomValidity('');
   fields.listedSince.setCustomValidity('');
   editing = row?.id ?? null;
@@ -227,6 +236,7 @@ function openEditor(row) {
   byId('remove').hidden = !row;
   fields.date.value = new Date().toLocaleDateString('sv-SE');
   if (row) for (const field of form.querySelectorAll('[name]')) field.value = row[field.name] ?? '';
+  byId('localEditor').open = Boolean(row?.localStatus);
   editor.showModal();
 }
 function save(next) {
@@ -247,6 +257,17 @@ form.onsubmit = event => {
   }
   row.sku = row.sku.trim();
   for (const field of ['model','condition','defects','accessories','tested']) row[field] = row[field].trim();
+  if (row.localStatus && !row.sku) {
+    fields.sku.setCustomValidity('Enter an inventory ID for local inventory.');
+    fields.sku.reportValidity();
+    return;
+  }
+  if (row.localStatus === 'scheduled' && !row.pickupAt) {
+    fields.pickupAt.setCustomValidity('Enter a pickup appointment.');
+    fields.pickupAt.reportValidity();
+    return;
+  }
+  if (row.localStatus === 'pickedUp') row.listing = 'sold';
   if (row.listing && !row.sku) {
     fields.sku.setCustomValidity('Enter an inventory ID to track the listing.');
     fields.sku.reportValidity();
@@ -270,10 +291,11 @@ form.onsubmit = event => {
     byId('inventory-run').focus({preventScroll:true});
   }
 };
-for (const field of [fields.sku,fields.listedSince,fields.listing]) {
+for (const field of [fields.sku,fields.listedSince,fields.listing,fields.localStatus,fields.pickupAt]) {
   field.addEventListener('input', () => {
     fields.sku.setCustomValidity('');
     fields.listedSince.setCustomValidity('');
+    fields.pickupAt.setCustomValidity('');
   });
 }
 byId('add').onclick = () => openEditor();
@@ -281,7 +303,7 @@ byId('cancel').onclick = () => editor.close();
 byId('remove').onclick = () => { if (confirm('Delete this observation?')) save(records.filter(row => row.id !== editing)); };
 for (const id of ['query','market','sort']) byId(id).addEventListener('input',render);
 byId('export').onclick = () => {
-  const columns = ['product','category','platform','date','sold','active','ratio','price','cost','expenses','target','profit','ceiling','source','notes','sku','listing','listedSince','asking','model','condition','defects','accessories','tested','photos','inspection','evidence','categoryRank'];
+  const columns = ['product','category','platform','date','sold','active','ratio','price','cost','expenses','target','profit','ceiling','source','notes','sku','listing','listedSince','asking','model','condition','defects','accessories','tested','photos','inspection','evidence','categoryRank','localStatus','bay','dimensions','loading','pickupAt'];
   const escape = value => {
     let cell = String(value ?? '');
     if (typeof value === 'string' && /^\s*[=+\-@]/.test(cell)) cell = "'"+cell;
@@ -450,7 +472,16 @@ const agents = [
       missing.length ? 'Still needed: ' + missing.join(', ') : '',
       'Record findings under Edit → Receiving inspection.'].filter(Boolean).join('\n')};
   }},
-  {name:'Operations Lead'  , task:'Review the whole watchlist and surface buying decisions.', whole:true, run() {
+  {name:'Local Sales & Warehouse Manager', task:'Review Houston inventory, missed appointments, and pickup handoffs.', whole:true, run() {
+    const rows = records.filter(row => row.localStatus);
+    return {text:[
+      rows.length + ' Houston warehouse items.',
+      ...rows.map(row => [row.product,localStatuses[row.localStatus],row.bay,
+        missedPickup(row) ? 'Review missed pickup' : row.pickupAt?.replace('T',' ')].filter(Boolean).join(' · ')),
+      'Buyer message draft: Pickup is by appointment in Houston, TX. Please confirm your pickup time and let us know if you need loading assistance.'
+    ].join('\n'),links:[['Local Sales','#localSales']]};
+  }},
+  {name:'Operations Lead'   , task:'Review the whole watchlist and surface buying decisions.', whole:true, run() {
     const latest = new Map();
     for (const row of records) {
       const key = JSON.stringify([row.platform,row.category.trim().toLowerCase(),row.product.trim().toLowerCase()]);
@@ -781,6 +812,13 @@ function operationsTasks(through) {
     if (balance !== 0) add(status,'Finance & Payout Reconciliation',order,editOrder);
   }
   const sold = new Set(records.filter(row => row.sku && row.listing === 'sold').map(row => row.sku.toLowerCase()));
+  for (const row of records) {
+    if (missedPickup(row)) add('Review missed Houston pickup','Local Sales & Warehouse Manager',row,openEditor,row.pickupAt.slice(0,10));
+    if (row.localStatus === 'pickedUp' && !finance.orders.some(order => order.sku?.toLowerCase() === row.sku?.toLowerCase() &&
+        order.platform === row.platform && fulfillmentState(order) !== 'cancelled')) {
+      add('Record local sale payment','Local Sales & Warehouse Manager',row,openLocalOrder);
+    }
+  }
   const inspectedIds = new Set();
   for (const row of records) {
     if (!row.sku || sold.has(row.sku.toLowerCase())) {
@@ -1147,6 +1185,46 @@ mappingForm.onsubmit = event => {
   const row = categoryList(categories,records,finance.orders).find(item => item.name === category);
   if (!row || !mapping.trim()) return categoryStatus('Choose a category and enter the marketplace category.');
   saveCategory({...row,mappings:{...row.mappings,[platform]:mapping.trim()}},'Marketplace mapping saved.');
+};
+const localStatuses = {available:'Available',reserved:'Reserved',scheduled:'Pickup scheduled',pickedUp:'Picked up'};
+const houstonClock = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago',dateStyle:'short',timeStyle:'short',hourCycle:'h23'});
+function missedPickup(row,now = new Date()) {
+  return row.localStatus === 'scheduled' && Boolean(row.pickupAt) &&
+    row.pickupAt < houstonClock.format(now).replace(' ','T');
+}
+function openLocalOrder(row) {
+  orderForm.reset();
+  const order = orderForm.elements;
+  for (const name of ['platform','product','category','sku']) order[name].value = row[name];
+  order.date.value = localDate(new Date());
+  order.fulfillment.value = 'pickedUp';
+  orderForm.closest('details').open = true;
+  order.order.focus();
+}
+function renderLocalSales() {
+  const rows = records.filter(row => row.localStatus);
+  const table = byId('localRows');
+  table.replaceChildren();
+  byId('localSummary').textContent = rows.length ? rows.length + ' warehouse items · ' +
+    rows.filter(row => missedPickup(row)).length + ' missed pickups to review.' : 'No Houston pickup inventory yet.';
+  for (const row of rows) {
+    const tr = table.insertRow();
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = row.product + ' · ' + row.sku;
+    button.onclick = () => openEditor(row);
+    tr.insertCell().append(button);
+    for (const text of [localStatuses[row.localStatus],row.bay,row.dimensions,
+      row.asking == null ? '' : money.format(row.asking),row.pickupAt?.replace('T',' '),row.loading]) {
+      tr.insertCell().textContent = text || '—';
+    }
+  }
+}
+byId('addLocal').onclick = () => {
+  openEditor();
+  fields.platform.value = 'Craigslist';
+  fields.localStatus.value = 'available';
+  byId('localEditor').open = true;
 };
 render();
 renderActivity();
