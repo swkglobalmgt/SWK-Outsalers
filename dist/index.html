@@ -179,11 +179,18 @@ main{padding:16px}.workspace-heading{gap:9px}
 <label>Marketplace<select name="platform"><option value="">Direct customer</option></select></label><label>Marketplace username<input name="username" maxlength="120"></label>
 <label>Preferred contact<select name="preferred"><option value="">Unspecified</option><option>Email</option><option>Phone</option><option>Text</option><option>Marketplace</option></select></label>
 <label><span><input name="emailOptIn" type="checkbox"> Promotional email opt-in</span></label><label><span><input name="textOptIn" type="checkbox"> Promotional text opt-in</span></label></div>
+<details id="followupFields"><summary>Customer follow-up</summary><div class="fields">
+<label>Lead type<select name="leadType"><option>New inquiry</option><option>Houston pickup</option><option>Repeat buyer</option></select></label>
+<label>Follow-up status<select name="followStage"><option value="">No follow-up</option><option value="open">Open</option><option value="won">Sale completed</option><option value="closed">Closed</option></select></label>
+<label>Assigned owner<input name="followOwner" maxlength="120"></label><label>Next action date<input name="followDue" type="date"></label>
+<label>Next action<input name="followAction" maxlength="220"></label></div></details>
 <div class="actions"><button class="primary">Save customer</button><button id="newCustomer" type="button">Start new customer</button></div></form></details>
 <details><summary>Log a conversation</summary><form id="messageForm"><div class="fields">
 <label>Customer<select name="customerId" class="customer-picker" required></select></label><label>Channel<select name="channel"><option>Email</option><option>Phone</option><option>Text</option><option>Marketplace</option></select></label>
 <label>Direction<select name="direction"><option>Inbound</option><option>Outbound</option></select></label><label>Date<input name="date" type="date" required></label><label>Message or call notes<textarea name="body" required maxlength="2000" rows="4"></textarea></label></div><div class="actions"><button class="primary">Log conversation</button></div></form></details>
-<p id="customerStatus" role="status"></p><div id="customerCards" class="agentgrid"></div></section><section class="agents" id="social"><h2>Social Publishing Queue</h2>
+<p id="customerStatus" role="status"></p><h3>Customer Follow-up Queue</h3>
+<label>Status <select id="followFilter"><option value="open">Open</option><option value="">All follow-ups</option><option value="won">Sale completed</option><option value="closed">Closed</option></select></label>
+<div class="scroll" tabindex="0" aria-label="Customer follow-ups"><table><thead><tr><th>Customer</th><th>Lead type</th><th>Owner</th><th>Due</th><th>Next action</th><th>Status</th></tr></thead><tbody id="followRows"></tbody></table></div><p id="followEmpty"></p><div id="customerCards" class="agentgrid"></div></section><section class="agents" id="social"><h2>Social Publishing Queue</h2>
 <p>Schedule in Houston time. Publish on the platform, then log the live link here.</p>
 <details id="socialEditor"><summary>Add or edit a post</summary><form id="socialForm"><div class="fields">
 <label>Post name<input name="title" required maxlength="120"></label>
@@ -1057,6 +1064,9 @@ function operationsTasks(through) {
     if (row.state === 'resolved' || (row.deadline && row.deadline > through)) continue;
     if (row.deadline || row.state === 'open') add('Review buyer case','Customer Service & Returns',row,editSupportCase,row.deadline);
   }
+  for (const customer of dueFollowups(customers,through)) {
+    add('Customer follow-up',customer.followOwner,{...customer,product:customer.name},editCustomer,customer.followDue);
+  }
   return tasks.sort((a,b) => (a.due || '9999').localeCompare(b.due || '9999'));
 }
 function currentOperations() {
@@ -1535,10 +1545,13 @@ function saveCustomers(next,message) {
   catch { customerStatus('This browser could not save the customer record.'); return false; }
   customers = next;
   renderCustomers();
+  renderOperations();
   customerStatus(message);
   return true;
 }
 function editCustomer(row) {
+  revealWorkspace('customers');
+  byId('followupFields').open = Boolean(row.followStage);
   editingCustomer = row.id;
   for (const field of customerForm.querySelectorAll('[name]')) {
     if (field.type === 'checkbox') field.checked = Boolean(row[field.name]);
@@ -1547,7 +1560,34 @@ function editCustomer(row) {
   byId('customerEditor').open = true;
   customerForm.elements.name.focus();
 }
+function dueFollowups(rows,through) {
+  return rows.filter(row => row.followStage === 'open' && row.followDue && row.followDue <= through);
+}
+function renderFollowups() {
+  const filter = byId('followFilter').value;
+  const labels = {open:'Open',won:'Sale completed',closed:'Closed'};
+  const today = localDate(new Date());
+  const rows = customers.filter(row => row.followStage && (!filter || row.followStage === filter))
+    .sort((a,b) => (a.followDue || '9999').localeCompare(b.followDue || '9999'));
+  const body = byId('followRows');
+  body.replaceChildren();
+  for (const row of rows) {
+    const tr = body.insertRow();
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.textContent = row.name;
+    open.onclick = () => editCustomer(row);
+    tr.insertCell().append(open);
+    const due = row.followDue && row.followDue + (row.followStage === 'open' && row.followDue < today ? ' · Overdue' : '');
+    for (const value of [row.leadType,row.followOwner,due,row.followAction,labels[row.followStage]]) {
+      tr.insertCell().textContent = value || '—';
+    }
+  }
+  byId('followEmpty').textContent = rows.length ? '' : 'No follow-ups in this view.';
+}
+byId('followFilter').onchange = renderFollowups;
 function renderCustomers() {
+  renderFollowups();
   for (const select of document.querySelectorAll('.customer-picker')) {
     const selected = select.value;
     select.replaceChildren(new Option(select.required ? 'Choose customer' : 'No customer linked',''),
@@ -1594,6 +1634,10 @@ customerForm.onsubmit = event => {
   event.preventDefault();
   const row = Object.fromEntries([...new FormData(customerForm)].map(([key,value])=>[key,value.trim()]));
   if (!row.name) return customerStatus('Enter a customer name.');
+  if (row.followStage === 'open' && (!row.followOwner || !row.followDue || !row.followAction)) {
+    byId('followupFields').open = true;
+    return customerStatus('Enter an owner, due date, and next action for an open follow-up.');
+  }
   if ((row.emailOptIn && !row.email) || (row.textOptIn && !row.phone)) return customerStatus('Add the contact detail for each selected opt-in.');
   row.emailOptIn = Boolean(row.emailOptIn);
   row.textOptIn = Boolean(row.textOptIn);
@@ -2241,7 +2285,7 @@ setInterval(() => { renderLocalSales(); renderOperations(); },60000);
 const sharedSections = {
   vendors:{label:'Vendor directory',key:vendorKey,get:()=>vendors,set:value=>{vendors=value; renderVendors(); renderBuying();}},
   social:{label:'Social publishing queue',key:socialKey,get:()=>socialPosts,set:value=>{socialPosts=value; renderSocial();}},
-  customers:{label:'Customer records',key:customerKey,get:()=>customers,set:value=>{customers=value; renderCustomers();}},
+  customers:{label:'Customer records',key:customerKey,get:()=>customers,set:value=>{customers=value; renderCustomers(); renderOperations();}},
   categories:{label:'Product categories',key:categoryKey,get:()=>categories,set:value=>{categories=value; renderMarketplace();}},
   inventory:{label:'Inventory & watchlist',key,get:()=>records,set:value=>{records=value; render();}},
   finance:{label:'Orders & payouts',key:financeKey,get:()=>finance,set:value=>{finance=value; renderFinance();}},
