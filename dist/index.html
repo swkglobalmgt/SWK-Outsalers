@@ -191,7 +191,10 @@ main{padding:16px}.workspace-heading{gap:9px}
 <details><summary>Log a conversation</summary><form id="messageForm"><div class="fields">
 <label>Customer<select name="customerId" class="customer-picker" required></select></label><label>Channel<select name="channel"><option>Email</option><option>Phone</option><option>Text</option><option>Marketplace</option></select></label>
 <label>Direction<select name="direction"><option>Inbound</option><option>Outbound</option></select></label><label>Date<input name="date" type="date" required></label><label>Message or call notes<textarea name="body" required maxlength="2000" rows="4"></textarea></label></div><div class="actions"><button class="primary">Log conversation</button></div></form></details>
-<p id="customerStatus" role="status"></p><h3>Customer Follow-up Queue</h3>
+<p id="customerStatus" role="status"></p><details id="purchaseThanks"><summary>Purchase thank-you queue</summary>
+<p>Drafts use shared orders and linked customer emails. Email delivery is disconnected.</p>
+<button id="loadPurchaseThanks" type="button">Load thank-you drafts</button><p id="purchaseThanksStatus" role="status"></p>
+<div id="purchaseThanksRows" class="agentgrid"></div></details><h3>Customer Follow-up Queue</h3>
 <label>Status <select id="followFilter"><option value="open">Open</option><option value="">All follow-ups</option><option value="won">Sale completed</option><option value="closed">Closed</option></select></label>
 <div class="scroll" tabindex="0" aria-label="Customer follow-ups"><table><thead><tr><th>Customer</th><th>Lead type</th><th>Owner</th><th>Due</th><th>Next action</th><th>Status</th></tr></thead><tbody id="followRows"></tbody></table></div><p id="followEmpty"></p><div id="customerCards" class="agentgrid"></div></section><section class="agents" id="social"><h2>Social Publishing Queue</h2>
 <p>Schedule in Houston time. Publish on the platform, then log the live link here.</p>
@@ -914,6 +917,7 @@ orderForm.onsubmit = event => {
   const previousOrder = finance.orders.find(order => order.key === row.key);
   if (previousOrder?.importedSku) {
     row.importedSku = previousOrder.importedSku;
+    if (previousOrder.paymentConfirmed) row.paymentConfirmed = true;
     if (previousOrder.csvFeesPending && !confirm('Confirm the fees, shipping deductions, and refunds entered for this order are correct.')) return;
     if (row.sku && !records.some(item => item.sku?.toLowerCase() === row.sku.toLowerCase())) {
       return financeStatus('Choose an Inventory ID that exists in the watchlist or leave it blank for review.');
@@ -1771,7 +1775,7 @@ function ebayReportOrders(text) {
     orders.push({key:JSON.stringify(['eBay',order]),platform:'eBay',order,product,category:'Uncategorized',
       importedSku:read(row,'custom label','custom label (sku)','sku') || 'Missing SKU',
       date,fulfillBy:dateValue(read(row,'ship by date')),fulfillment:'pack',
-      gross:cents(amount)+cents(shipping),fees:0,withheld:0,shipping:0,refunds:0,target:null,csvFeesPending:true});
+      gross:cents(amount)+cents(shipping),fees:0,withheld:0,shipping:0,refunds:0,target:null,csvFeesPending:true,paymentConfirmed:true});
   }
   return {orders,skipped};
 }
@@ -1818,7 +1822,7 @@ function standardReportOrders(text) {
     orders.push({key:JSON.stringify([platform,row.order_id]),platform,order:row.order_id,product:row.product,
       importedSku:row.sku || 'Missing SKU',category:row.category || 'Uncategorized',date:row.sale_date,
       fulfillBy:row.due_date || '',fulfillment,gross:cents(row.gross_usd),fees:0,withheld:0,
-      shipping:0,refunds:0,target:null,csvFeesPending:true});
+      shipping:0,refunds:0,target:null,csvFeesPending:true,paymentConfirmed:true});
   }
   return {orders,skipped};
 }
@@ -2901,6 +2905,30 @@ setupForm.onsubmit = async event => {
   } catch (error) { setupStatus(error.message); }
   finally { if (button) button.disabled = false; }
 };
+byId('purchaseThanks').hidden = true;
+byId('loadPurchaseThanks').onclick = async event => {
+  const button = event.currentTarget;
+  const status = byId('purchaseThanksStatus');
+  button.disabled = true;
+  try {
+    const {drafts} = await sharedRequest('purchase-thanks');
+    status.textContent = drafts.length ? drafts.length+' order drafts.' : 'No qualifying shared purchases yet.';
+    byId('purchaseThanksRows').replaceChildren(...drafts.map(draft => {
+      const card = document.createElement('article');
+      card.className = 'card';
+      const title = document.createElement('h3');
+      title.textContent = draft.product+' · '+draft.order;
+      const recipient = document.createElement('p');
+      recipient.textContent = [draft.email,draft.status].filter(Boolean).join(' · ');
+      const message = document.createElement('pre');
+      message.className = 'agentresult';
+      message.textContent = draft.subject+'\n\n'+draft.body;
+      card.append(title,recipient,message);
+      return card;
+    }));
+  } catch (error) { status.textContent = error.message; }
+  finally { button.disabled = false; }
+};
 sharedPicker.onchange = () => { byId('sharedHistoryRows').replaceChildren(); sharedButtons(); };
 sharedLoad.onclick = () => syncSection(true);
 sharedSave.onclick = () => syncSection(false);
@@ -2909,6 +2937,7 @@ if (testMode && !alternateMock) {
   byId('sharedNav').hidden = true;
 } else {
   sharedRequest('session').then(({role,sections,settings,platformOwner}) => {
+    byId('purchaseThanks').hidden = !['owner','support'].includes(role);
     if (platformOwner) {
       byId('setupNav').hidden = false;
       byId('storeSetup').hidden = false;

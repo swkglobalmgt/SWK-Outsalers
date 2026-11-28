@@ -287,6 +287,29 @@ async function operationsEndpoint(request,env,url,role,store) {
   return json({saved:true});
 }
 
+function purchaseThanks(finance,customers,storeName) {
+  const contacts = new Map(customers.map(row => [row.id,row]));
+  const payments = new Map();
+  for (const row of finance.payouts) payments.set(row.key,(payments.get(row.key) ?? 0)+row.amount);
+  const drafts = new Map();
+  for (const order of finance.orders) {
+    if (order.fulfillment === 'cancelled' || order.refunds > 0 || !order.key) continue;
+    const received = payments.get(order.key) ?? 0;
+    const expected = order.gross-order.fees-order.withheld-order.refunds;
+    const confirmed = order.paymentConfirmed === true || (!order.csvFeesPending && received > 0 && received >= expected);
+    if (!confirmed) continue;
+    const contact = contacts.get(order.customerId);
+    const address = contact?.email?.trim() || '';
+    const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? address : '';
+    drafts.set(order.key,{id:order.key,order:order.order,product:order.product,platform:order.platform,
+      email,status:email ? 'Ready to send when email is connected' : 'Customer email needed',
+      subject:'Thanks for your purchase from '+storeName,
+      body:'Hi '+(contact?.name?.trim() || 'there')+',\n\nThank you for purchasing '+order.product+
+        '. We appreciate your business. If you have a question about order '+order.order+
+        ', reply through the channel you used to purchase.\n\n'+storeName});
+  }
+  return [...drafts.values()];
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -313,6 +336,16 @@ export default {
       if (extra.length || (action && (action !== 'history' || !patchable(section)))) return json({error:'Not found'},404);
       if (section === 'session' && request.method === 'GET') return json({role,store:storeId,sections:permissions[role],platformOwner:platformOwner(request,env),
         settings:settings ? {name:settings.name,location:settings.location,timeZone:settings.timeZone,channels:settings.channels,fulfillment:settings.fulfillment} : null});
+      if (section === 'purchase-thanks' && !action) {
+        if (!['owner','support'].includes(role)) return json({error:'This queue is outside your role.'},403);
+        if (request.method !== 'GET') return json({error:'Method not allowed'},405);
+        if (!env.DB) return json({error:'Shared database is not available.'},503);
+        const result = await env.DB.prepare('SELECT section,payload FROM shared_records WHERE section IN (?,?)')
+          .bind(scopedSection(store,'finance'),scopedSection(store,'customers')).all();
+        const values = new Map(result.results.map(row => [row.section.slice(store.length),JSON.parse(row.payload)]));
+        return json({drafts:purchaseThanks(values.get('finance') ?? {orders:[],payouts:[]},values.get('customers') ?? [],
+          settings?.name || (storeId === 'harbor-test' ? 'Harbor Supply' : 'SWK Outsellers'))});
+      }
       if (section === 'operations' && !action) {
         if (!env.DB) return json({error:'Shared database is not available.'},503);
         return await operationsEndpoint(request,env,url,role,store);
