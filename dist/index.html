@@ -132,7 +132,7 @@ main{padding:16px}.workspace-heading{gap:9px}
 <section class="agents" id="operations"><h2>Operations Queue</h2><section id="sharedTasks" hidden><h3>Shared handoffs</h3><p>Tasks are created from shared inventory and orders. Correct the source record to resolve a task.</p><button type="button" id="refreshTasks">Refresh shared tasks</button><p id="taskStatus" role="status"></p><div class="agentgrid" id="taskCards"></div></section>
 <p id="operationsSummary" role="status"></p>
 <div class="scroll" tabindex="0" aria-label="Operations tasks"><table><thead><tr><th>Task</th><th>Owner</th><th>Due</th><th>Record</th></tr></thead><tbody id="operationsRows"></tbody></table></div></section>
-<section class="agents" id="agents"><h2>Agents</h2><p>Run an agent on demand. Each uses this browser's watchlist and records its latest result below.</p><div class="agentgrid" id="agentgrid"></div><details><summary>Agent activity</summary><ol class="agentlog" id="agentlog"></ol><p id="noactivity">No runs yet.</p></details></section><section class="agents" id="localSales"><h2>Houston Local Sales</h2><p>Warehouse pickup by appointment in Houston, TX.</p>
+<section class="agents" id="agents"><h2>Agents</h2><p>Run an agent on demand. Each uses this browser's watchlist and records its latest result below.</p><div class="agentgrid" id="agentgrid"></div><details><summary>Agent activity</summary><ol class="agentlog" id="agentlog"></ol><p id="noactivity">No runs yet.</p></details></section><section class="agents" id="localSales"><h2 id="localSalesTitle">Houston Local Sales</h2><p id="localSalesArea">Warehouse pickup by appointment in Houston, TX.</p>
 <button id="addLocal" type="button">Add local item</button><p id="localSummary" role="status"></p>
 <div class="scroll" tabindex="0" aria-label="Houston pickup inventory"><table><thead><tr><th>Item</th><th>Status</th><th>Bay</th><th>Dimensions</th><th>Asking</th><th>Pickup (Houston time)</th><th>Hold expires</th><th>Loading</th></tr></thead><tbody id="localRows"></tbody></table></div></section>
 <section class="agents" id="fulfillment"><h2>Fulfillment Queue</h2>
@@ -265,7 +265,7 @@ main{padding:16px}.workspace-heading{gap:9px}
 <details id="localEditor"><summary>Houston local sale</summary><div class="fields">
 <label>Local status<select name="localStatus"><option value="">—</option><option value="available">Available</option><option value="reserved">Reserved</option><option value="scheduled">Pickup scheduled</option><option value="pickedUp">Picked up</option></select></label>
 <label>Warehouse bay<input name="bay" maxlength="100"></label><label>Dimensions<input name="dimensions" maxlength="100"></label>
-<label>Loading requirements<input name="loading" maxlength="180"></label><label>Pickup appointment (Houston time)<input name="pickupAt" type="datetime-local"></label><label>Hold expires (Houston time)<input name="holdUntil" type="datetime-local"></label>
+<label>Loading requirements<input name="loading" maxlength="180"></label><label><span id="pickupTimeLabel">Pickup appointment (Houston time)</span><input name="pickupAt" type="datetime-local"></label><label><span id="holdTimeLabel">Hold expires (Houston time)</span><input name="holdUntil" type="datetime-local"></label>
 </div></details><details><summary>Receiving inspection</summary><div class="fields">
 <label>Exact model or part number<input name="model" maxlength="140"></label>
 <label>Condition notes<input name="condition" maxlength="300"></label>
@@ -291,6 +291,7 @@ const testMode = modeUrl.searchParams.get('mode') === 'test';
 const requestedStore = modeUrl.searchParams.get('store');
 const mockStore = testMode && requestedStore && requestedStore !== 'outsellers' ? requestedStore : '';
 const alternateMock = Boolean(mockStore);
+let activeStoreProfile = null;
 const harborMock = mockStore === 'mock' || mockStore === 'harbor-test';
 const serverStore = harborMock ? 'harbor-test' : mockStore;
 modeUrl.hash = '';
@@ -446,7 +447,8 @@ form.onsubmit = async event => {
     fields.pickupAt.reportValidity();
     return;
   }
-  const holdError = pickupHoldError(row,records,finance.orders);
+  const holdError = activeStoreProfile?.fulfillment === 'shipping' && row.localStatus ?
+    'This store is configured for shipping only.' : pickupHoldError(row,records,finance.orders);
   if (holdError) {
     byId('localEditor').open = true;
     const field = row.localStatus === 'pickedUp' ? fields.localStatus : fields.holdUntil;
@@ -1510,7 +1512,7 @@ byId('mockBuy').onclick = () => {
   if (save([...records,row])) openBuying(row);
 };
 const localStatuses = {available:'Available',reserved:'Reserved',scheduled:'Pickup scheduled',pickedUp:'Picked up'};
-const houstonClock = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago',dateStyle:'short',timeStyle:'short',hourCycle:'h23'});
+let houstonClock = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago',dateStyle:'short',timeStyle:'short',hourCycle:'h23'});
 const houstonMinute = date => houstonClock.format(date).replace(' ','T');
 const hasPickupHold = row => ['reserved','scheduled'].includes(row.localStatus);
 function holdExpired(row,now = new Date()) {
@@ -2862,6 +2864,15 @@ if (testMode && !alternateMock) {
       loadStoreSetup();
     }
     if (settings) {
+      activeStoreProfile = settings;
+      houstonClock = new Intl.DateTimeFormat('sv-SE',{timeZone:settings.timeZone,dateStyle:'short',timeStyle:'short',hourCycle:'h23'});
+      const area = settings.location || settings.name;
+      byId('localSalesTitle').textContent = area + ' Local Sales';
+      byId('localSalesArea').textContent = settings.fulfillment === 'shipping' ? 'This store is configured for shipping only.' :
+        'Pickup by appointment in ' + area + '.';
+      byId('addLocal').disabled = settings.fulfillment === 'shipping';
+      byId('pickupTimeLabel').textContent = 'Pickup appointment ('+settings.timeZone+')';
+      byId('holdTimeLabel').textContent = 'Hold expires ('+settings.timeZone+')';
       defaultBrand = {...defaultBrand,name:settings.name};
       if (!validBrand(savedBrand)) applyBrand(defaultBrand);
       byId('workspaceMode').textContent = [settings.name,'Private test',settings.location,settings.timeZone].filter(Boolean).join(' · ');

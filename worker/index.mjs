@@ -88,23 +88,24 @@ function applyRecordChanges(section,value,changes) {
   const next = [...result.values()];
   return section === 'finance' ? {...value,orders:next.filter(row => !row.ref),payouts:next.filter(row => row.ref)} : next;
 }
-const houstonTime = new Intl.DateTimeFormat('sv-SE',{
-  timeZone:'America/Chicago',dateStyle:'short',timeStyle:'short',hourCycle:'h23'
+const storeClock = timeZone => new Intl.DateTimeFormat('sv-SE',{
+  timeZone,dateStyle:'short',timeStyle:'short',hourCycle:'h23'
 });
 const normalizedSku = row => typeof row.sku === 'string' ? row.sku.trim().toLowerCase() : '';
 const held = row => ['reserved','scheduled'].includes(row.localStatus);
-function inventoryConflict(previous,next,orders,now = new Date()) {
+function inventoryConflict(previous,next,orders,settings,now = new Date()) {
   const old = new Map(previous.map(row => [row.id,row]));
-  const minute = houstonTime.format(now).replace(' ','T');
+  const minute = storeClock(settings?.timeZone || 'America/Chicago').format(now).replace(' ','T');
   for (const row of next) {
     if (!held(row) && row.localStatus !== 'pickedUp') continue;
     const before = old.get(row.id);
     if (before && ['sku','localStatus','holdUntil','pickupAt'].every(key => before[key] === row[key])) continue;
+    if (settings?.fulfillment === 'shipping') return 'This store is configured for shipping only.';
     const sku = normalizedSku(row);
-    if (!sku) return 'Enter an Inventory ID for this Houston item.';
+    if (!sku) return 'Enter an Inventory ID for this pickup item.';
     if (held(row) && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(row.holdUntil || '') ||
         row.holdUntil <= minute || (row.pickupAt && row.pickupAt > row.holdUntil))) {
-      return 'Set a future Houston hold expiration that covers the pickup time.';
+      return 'Set a future local hold expiration that covers the pickup time.';
     }
     if (row.localStatus === 'scheduled' && !row.pickupAt) return 'Enter the pickup appointment.';
     if (row.localStatus === 'pickedUp' && before?.holdUntil && before.holdUntil <= minute) {
@@ -121,10 +122,10 @@ function inventoryConflict(previous,next,orders,now = new Date()) {
   return '';
 }
 const financeRevisionCheck = "COALESCE((SELECT revision FROM shared_records WHERE section=?),0)=?";
-async function inventoryGuard(db,store,section,previous,next) {
+async function inventoryGuard(db,store,section,previous,next,settings) {
   if (section !== 'inventory') return {revision:null,error:''};
   const finance = await db.prepare("SELECT revision,payload FROM shared_records WHERE section=?").bind(scopedSection(store,'finance')).first();
-  return {revision:finance?.revision ?? 0,error:inventoryConflict(previous,next,finance ? JSON.parse(finance.payload).orders : [])};
+  return {revision:finance?.revision ?? 0,error:inventoryConflict(previous,next,finance ? JSON.parse(finance.payload).orders : [],settings)};
 }
 function writeSection(db,{store,section,current,revision,payload,event,financeRevision}) {
   const storageSection = scopedSection(store,section);
@@ -138,7 +139,7 @@ function writeSection(db,{store,section,current,revision,payload,event,financeRe
     (guarded ? financeRevisionCheck : '1') + ' ON CONFLICT(section) DO NOTHING';
   return db.prepare(sql).bind(storageSection,payload,event,...(guarded ? [scopedSection(store,'finance'),financeRevision] : []));
 }
-async function patchRecords(db,store,section,change,actor) {
+async function patchRecords(db,store,section,change,actor,settings) {
   if (!Array.isArray(change?.changes) || !change.changes.length || change.changes.length > 250 ||
       new Set(change.changes.map(row => row?.id)).size !== change.changes.length ||
       change.changes.some(row => !row || typeof row.id !== 'string' || !row.id || row.id.length > 1000 ||
@@ -155,7 +156,7 @@ async function patchRecords(db,store,section,change,actor) {
     if (!next) return json({error:'A shared record changed. Load the latest version before editing again.'},409);
     const payload = JSON.stringify(next);
     const revision = (current?.revision ?? 0)+1;
-    const guard = await inventoryGuard(db,store,section,value,next);
+    const guard = await inventoryGuard(db,store,section,value,next,settings);
     if (guard.error) return json({error:guard.error},409);
     const statement = writeSection(db,{store,section,current,revision,payload,event,financeRevision:guard.revision});
     if ((await statement.run()).meta.changes) return json({revision,records:next});
@@ -291,7 +292,7 @@ export default {
       let change;
       try { change = JSON.parse(raw); }
       catch { return json({error:'Invalid JSON.'},400); }
-      if (request.method === 'PATCH') return await patchRecords(env.DB,store,section,change,request.headers.get('oai-authenticated-user-id'));
+      if (request.method === 'PATCH') return await patchRecords(env.DB,store,section,change,request.headers.get('oai-authenticated-user-id'),settings);
       if (!Number.isSafeInteger(change?.revision) || change.revision < 0 || !validRecords(section,change.records)) {
         return json({error:'Invalid record set.'},400);
       }
@@ -300,7 +301,7 @@ export default {
       const current = await env.DB.prepare('SELECT revision,payload FROM shared_records WHERE section=?').bind(scopedSection(store,section)).first();
       if ((current?.revision ?? 0) !== change.revision) return json({error:'Load the latest shared records before publishing.'},409);
       const previous = section === 'inventory' && current ? JSON.parse(current.payload) : [];
-      const guard = await inventoryGuard(env.DB,store,section,previous,change.records);
+      const guard = await inventoryGuard(env.DB,store,section,previous,change.records,settings);
       if (guard.error) return json({error:guard.error},409);
       const statement = writeSection(env.DB,{store,section,current,revision,payload,event:null,financeRevision:guard.revision});
       const result = await statement.run();
