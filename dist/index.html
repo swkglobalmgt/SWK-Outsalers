@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SWK Outsalers | Demand Dashboard</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SWK Outsellers | Demand Dashboard</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
 .agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}</style>
-<header>SWK Outsalers</header><main>
+<header>SWK Outsellers</header><main>
 <div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#customers">Customers</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#marketplaces">Marketplaces</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
 <section id="testControls" hidden><h2>Test Mode</h2><p>Records here are simulated and stored separately from your business records.</p>
@@ -39,7 +39,7 @@
 <div class="agentgrid">
 <article class="card"><h3>Marketplace demand</h3><p>Recorded market research, separate from your orders. Rankings use one evidence type at a time.</p>
 <label>Evidence <select id="rankEvidence"><option value="confirmed">Confirmed 30-day sales</option><option value="sampled">Sampled 30-day sales</option><option value="rank">Category sales rank</option><option value="local">Local listing signals</option><option value="unclassified">Unclassified observations</option></select></label><ol id="marketLeaderboard"></ol><p id="marketRankEmpty"></p></article>
-<article class="card"><h3>SWK Outsalers sales</h3><p>Products by recorded non-cancelled orders in the last 30 days. Counts are orders. Refunded orders are labeled.</p><ol id="ownLeaderboard"></ol><p id="ownRankEmpty"></p></article>
+<article class="card"><h3>SWK Outsellers sales</h3><p>Products by recorded non-cancelled orders in the last 30 days. Counts are orders. Refunded orders are labeled.</p><ol id="ownLeaderboard"></ol><p id="ownRankEmpty"></p></article>
 <article class="card"><h3>Sourcing priority</h3><p>Ranks candidates with recent confirmed sales and profit at or above target by estimated profit × sales ÷ (sales + active listings). Check availability and condition before buying.</p><ol id="buyLeaderboard"></ol><p id="buyRankEmpty"></p></article>
 </div></section>
 <section class="agents" id="operations"><h2>Operations Queue</h2>
@@ -349,7 +349,7 @@ byId('export').onclick = () => {
   const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'swk-outsalers-watchlist.csv';
+  link.download = 'swk-outsellers-watchlist.csv';
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
