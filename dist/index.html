@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
 .agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}.brand-line{display:inline-block;margin-left:1rem;font-weight:500;letter-spacing:.01em;color:#d2e0ff}@media(max-width:520px){.brand-line{display:block;margin:.25rem 0 0}}</style>
 <header>SWK Outsellers <span class="brand-line">Look What We Found.</span></header><main>
-<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#social">Social</a><a href="#foundDrops">Found Drops</a><a href="#customers">Customers</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#marketplaces">Marketplaces</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
+<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#social">Social</a><a href="#foundDrops">Found Drops</a><a href="#customers">Customers</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#vendors">Vendors</a><a href="#marketplaces">Marketplaces</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
 <section id="testControls" hidden><h2>Test Mode</h2><p>Records here are simulated and stored separately from your business records.</p>
 <div class="tools"><label>Scenario <select id="scenario"><option value="cross">Cross-listed eBay sale</option><option value="cancel">Buyer cancellation</option><option value="return">Buyer return</option><option value="partial">Partial marketplace payout</option></select></label><button id="loadDemo" type="button">Load scenario</button></div><p id="scenarioStatus" role="status"></p></section>
@@ -18,6 +18,15 @@
 <section><h2>Product watchlist</h2><div class="tools"><input id="query" type="search" placeholder="Search products or categories" aria-label="Search products or categories"><select id="market" aria-label="Filter by marketplace"><option value="">All marketplaces</option></select><select id="sort" aria-label="Sort records"><option value="date">Latest observation</option><option value="sold">Most 30-day sales</option><option value="ratio">Highest sales per active listing</option><option value="profit">Highest net profit</option></select><button id="export">Export CSV</button></div><div class="scroll" tabindex="0" aria-label="Watchlist table"><table><thead><tr><th>Product</th><th>Marketplace</th><th>Observed</th><th>Sold / 30d</th><th>Active</th><th>Sales / active</th><th>Sold price</th><th>Net profit</th><th>Max buy</th><th>Source</th><th>Record</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty"></p></section>
 <details><summary>Marketplace research links</summary><div class="links" id="links"></div><p>Use comparable listings with the same model, condition, and included accessories. Leave counts blank when the marketplace uses a different measure or keeps counts private.</p></details>
 <details><summary>How the dashboard calculates profit and demand</summary><p>Net profit is the typical sale price minus acquisition cost, fees, seller-paid shipping, and other costs you enter. Max buy subtracts your target profit instead of acquisition cost. Sales per active listing divides observed 30-day sales by the current active count. It can exceed 1 and is unavailable when the active count is zero or unknown. Each row is a dated observation.</p></details>
+<section class="agents" id="vendors"><h2>Vendors</h2>
+<details id="vendorEditor"><summary>Add or edit vendor</summary><form id="vendorForm"><div class="fields">
+<label>Company or supplier<input name="name" required maxlength="140"></label><label>Contact<input name="contact" maxlength="120"></label>
+<label>Email<input name="email" type="email" maxlength="180"></label><label>Phone<input name="phone" type="tel" maxlength="50"></label>
+<label>Product category<input name="category" list="categoryOptions" maxlength="80"></label><label>Location or pickup area<input name="location" maxlength="160"></label>
+<label>Terms and minimum order<input name="terms" maxlength="220"></label><label>Status<select name="status"><option>Prospect</option><option>Active</option><option>On hold</option><option>Archived</option></select></label>
+<label>Notes<textarea name="notes" maxlength="1000" rows="3"></textarea></label></div><div class="actions"><button class="primary">Save vendor</button><button id="newVendor" type="button">Start new vendor</button></div></form></details>
+<div class="tools"><input id="vendorSearch" type="search" aria-label="Search vendors" placeholder="Search vendors"><select id="vendorFilter" aria-label="Filter vendor status"><option value="">All statuses</option><option>Prospect</option><option>Active</option><option>On hold</option><option>Archived</option></select></div>
+<p id="vendorStatus" role="status"></p><div id="vendorCards" class="agentgrid"></div></section>
 <section class="agents" id="buying"><h2>Buying Queue</h2><p>Track sourcing recommendations through approval, purchase, receiving, and inspection.</p>
 <button id="addBuy" type="button">Add recommendation</button><button id="mockBuy" type="button" hidden>Load mock Houston appliance</button>
 <p id="buyingSummary" role="status"></p><div class="scroll" tabindex="0" aria-label="Buying queue"><table><thead><tr><th>Item</th><th>Stage</th><th>Source</th><th>Approved limit</th><th>Paid</th><th>Receiving</th><th>Inventory ID</th></tr></thead><tbody id="buyingRows"></tbody></table></div></section>
@@ -147,7 +156,7 @@
 <label>Source URL<input name="source" type="url" pattern="https?://.+" placeholder="https://…"></label><label>Condition or notes<input name="notes" maxlength="180"></label></div>
 <details id="buyEditor"><summary>Purchasing and receiving</summary><div class="fields">
 <label>Buying stage<select name="buyStage"><option value="">—</option><option value="recommended">Recommended</option><option value="approved">Approved</option><option value="purchased">Purchased</option><option value="received">Received</option><option value="ready">Ready to list</option></select></label>
-<label>Supplier or pickup source<input name="buySource" maxlength="160"></label>
+<label>Vendor<select name="vendorId"></select></label><label>Supplier or pickup source<input name="buySource" maxlength="160"></label>
 <label>Approved maximum ($)<input name="buyLimit" type="number" min="0" step=".01"></label>
 <label>Actual purchase cost ($)<input name="buyPaid" type="number" min="0" step=".01"></label>
 <label>Pickup or delivery notes<input name="buyArrival" maxlength="160"></label>
@@ -230,6 +239,7 @@ function visibleRows() {
     });
 }
 function render() {
+  renderVendors();
   renderDrop();
   renderLocalSales();
   renderBuying();
@@ -293,6 +303,7 @@ function openEditor(row) {
   byId('formTitle').textContent = row ? 'Edit observation' : 'Add product';
   byId('remove').hidden = !row;
   fields.date.value = new Date().toLocaleDateString('sv-SE');
+  vendorOptions(row?.vendorId || '');
   if (row) for (const field of form.querySelectorAll('[name]')) field.value = row[field.name] ?? '';
   byId('buyEditor').open = Boolean(row?.buyStage);
   byId('localEditor').open = Boolean(row?.localStatus);
@@ -1238,7 +1249,7 @@ const defaultCategories = [
   'Household Items',
   ...['Kitchen','Bathroom','Dining','Bedrooms','Garage','Lawn'].map(area => 'Household Items / ' + area),
   'Appliances / Replacement Parts','Electronics / Office Equipment',
-  'Household Items / Lawn / Equipment','Sporting Goods','Electronics / Gaming','Crafts & Sewing'
+  'Household Items / Lawn / Equipment','Sporting Goods','Outdoors','Electronics / Gaming','Crafts & Sewing'
 ];
 function categoryList(saved,observations,orders) {
   const byName = new Map(saved.map(row => [categoryName(row.name),row]));
@@ -1298,7 +1309,7 @@ mappingForm.onsubmit = event => {
 const buyStages = {recommended:'Recommended',approved:'Approved',purchased:'Purchased',received:'Received',ready:'Ready to list'};
 function validateBuying(row) {
   if (!row.buyStage || row.buyStage === 'recommended') return '';
-  if (!row.buySource.trim() || row.buyLimit === null) return 'Enter the supplier and approved maximum.';
+  if ((!row.buySource.trim() && !row.vendorId) || row.buyLimit === null) return 'Enter the supplier and approved maximum.';
   if (row.buyStage === 'approved') return '';
   if (row.buyPaid === null) return 'Enter the actual purchase cost.';
   if (row.buyPaid > row.buyLimit) return 'Actual cost exceeds the approved maximum. Review the approval before saving.';
@@ -1329,7 +1340,7 @@ function renderBuying() {
     button.textContent = row.product;
     button.onclick = () => openBuying(row);
     tr.insertCell().append(button);
-    for (const value of [buyStages[row.buyStage],row.buySource,row.buyLimit == null ? '' : money.format(row.buyLimit),
+    for (const value of [buyStages[row.buyStage],vendors.find(vendor => vendor.id === row.vendorId)?.name || row.buySource || (row.vendorId ? 'Linked vendor unavailable' : ''),row.buyLimit == null ? '' : money.format(row.buyLimit),
       row.buyPaid == null ? '' : money.format(row.buyPaid),row.buyReceived || row.buyArrival,row.sku]) {
       tr.insertCell().textContent = value || '—';
     }
@@ -1719,12 +1730,78 @@ socialForm.onsubmit = event => {
 };
 socialDropOptions();
 renderSocial();
+const vendorKey = storageKey('resale-vendors-v1');
+let vendors = [];
+let editingVendor = null;
+const vendorForm = byId('vendorForm');
+const vendorStatus = message => { byId('vendorStatus').textContent = message; };
+try { vendors = JSON.parse(localStorage.getItem(vendorKey) || '[]'); }
+catch { vendorStatus('Saved vendors could not be loaded.'); }
+function vendorOptions(selected) {
+  const select = fields.vendorId;
+  select.replaceChildren(new Option('No vendor linked',''),...vendors
+    .filter(row => row.status !== 'Archived' || row.id === selected)
+    .map(row => new Option(row.name,row.id)));
+  if (selected && !vendors.some(row => row.id === selected)) select.add(new Option('Linked vendor unavailable',selected));
+  select.value = selected;
+}
+function renderVendors() {
+  const query = byId('vendorSearch').value.trim().toLowerCase();
+  const status = byId('vendorFilter').value;
+  const rows = vendors.filter(row => (!status || row.status === status) &&
+    [row.name,row.contact,row.category,row.location].join(' ').toLowerCase().includes(query))
+    .sort((a,b) => a.name.localeCompare(b.name));
+  const cards = byId('vendorCards');
+  cards.replaceChildren();
+  if (!rows.length) cards.textContent = vendors.length ? 'No matching vendors.' : 'No vendors yet.';
+  for (const row of rows) {
+    const card = document.createElement('article');
+    card.className = 'card';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = row.name;
+    button.onclick = () => {
+      editingVendor = row.id;
+      for (const field of vendorForm.querySelectorAll('[name]')) field.value = row[field.name] ?? '';
+      byId('vendorEditor').open = true;
+      vendorForm.elements.name.focus();
+    };
+    card.append(button);
+    for (const line of [[row.status,row.category,row.location].filter(Boolean).join(' · '),
+      [row.contact,row.email,row.phone].filter(Boolean).join(' · '),row.terms,row.notes,
+      records.filter(item => item.vendorId === row.id && item.buyStage).length + ' linked buying records'].filter(Boolean)) {
+      const text = document.createElement('p');
+      text.textContent = line;
+      card.append(text);
+    }
+    cards.append(card);
+  }
+}
+byId('vendorSearch').oninput = renderVendors;
+byId('vendorFilter').onchange = renderVendors;
+byId('newVendor').onclick = () => { editingVendor = null; vendorForm.reset(); vendorStatus(''); };
+vendorForm.onsubmit = event => {
+  event.preventDefault();
+  const row = Object.fromEntries([...new FormData(vendorForm)].map(([key,value]) => [key,value.trim()]));
+  if (!row.name) return vendorStatus('Enter a vendor name.');
+  row.id = editingVendor ?? crypto.randomUUID();
+  const next = [...vendors.filter(vendor => vendor.id !== row.id),row];
+  try { localStorage.setItem(vendorKey,JSON.stringify(next)); }
+  catch { return vendorStatus('Could not save this vendor.'); }
+  vendors = next;
+  byId('newVendor').click();
+  renderVendors();
+  renderBuying();
+  vendorStatus('Vendor saved.');
+};
+renderVendors();
 render();
 renderActivity();
 renderFinance();
 renderSupport();
 renderCustomers();
 const sharedSections = {
+  vendors:{label:'Vendor directory',key:vendorKey,get:()=>vendors,set:value=>{vendors=value; renderVendors(); renderBuying();}},
   social:{label:'Social publishing queue',key:socialKey,get:()=>socialPosts,set:value=>{socialPosts=value; renderSocial();}},
   customers:{label:'Customer records',key:customerKey,get:()=>customers,set:value=>{customers=value; renderCustomers();}},
   categories:{label:'Product categories',key:categoryKey,get:()=>categories,set:value=>{categories=value; renderMarketplace();}},
