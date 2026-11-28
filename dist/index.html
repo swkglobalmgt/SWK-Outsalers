@@ -3,12 +3,16 @@
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
 .agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}</style>
 <header>SWK Outsalers</header><main>
-<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><button id="loadDemo" type="button">Load mock sales</button><button class="primary" id="add">+ Add product</button></div></div>
+<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#marketplaces">Marketplaces</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><button id="loadDemo" type="button">Load mock sales</button><button class="primary" id="add">+ Add product</button></div></div>
 <p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
 <div class="stats" id="stats"></div>
 <section><h2>Product watchlist</h2><div class="tools"><input id="query" type="search" placeholder="Search products or categories" aria-label="Search products or categories"><select id="market" aria-label="Filter by marketplace"><option value="">All marketplaces</option></select><select id="sort" aria-label="Sort records"><option value="date">Latest observation</option><option value="sold">Most 30-day sales</option><option value="ratio">Highest sales per active listing</option><option value="profit">Highest net profit</option></select><button id="export">Export CSV</button></div><div class="scroll" tabindex="0" aria-label="Watchlist table"><table><thead><tr><th>Product</th><th>Marketplace</th><th>Observed</th><th>Sold / 30d</th><th>Active</th><th>Sales / active</th><th>Sold price</th><th>Net profit</th><th>Max buy</th><th>Source</th><th>Record</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty"></p></section>
 <details><summary>Marketplace research links</summary><div class="links" id="links"></div><p>Use comparable listings with the same model, condition, and included accessories. Leave counts blank when the marketplace uses a different measure or keeps counts private.</p></details>
 <details><summary>How the dashboard calculates profit and demand</summary><p>Net profit is the typical sale price minus acquisition cost, fees, seller-paid shipping, and other costs you enter. Max buy subtracts your target profit instead of acquisition cost. Sales per active listing divides observed 30-day sales by the current active count. It can exceed 1 and is unavailable when the active count is zero or unknown. Each row is a dated observation.</p></details>
+<section class="agents" id="marketplaces"><h2>Marketplaces</h2>
+<div class="tools" id="marketplaceTabs" role="group" aria-label="Choose marketplace"></div>
+<h3 id="marketplaceTitle"></h3><div class="tools"><a id="marketplaceResearch" target="_blank" rel="noopener noreferrer">Open marketplace research</a><button id="marketplaceAdd" type="button">Add observation</button><button id="marketplaceOrder" type="button">Add order</button><button id="marketplaceCase" type="button">Add buyer case</button></div>
+<div class="agentgrid" id="marketplacePanels"></div></section>
 <section class="agents" id="operations"><h2>Operations Queue</h2>
 <p id="operationsSummary" role="status"></p>
 <div class="scroll" tabindex="0" aria-label="Operations tasks"><table><thead><tr><th>Task</th><th>Owner</th><th>Due</th><th>Record</th></tr></thead><tbody id="operationsRows"></tbody></table></div></section>
@@ -158,6 +162,7 @@ function render() {
   byId('export').disabled = !rows.length;
   refreshAgentOptions();
   renderOperations();
+  renderMarketplace();
   const profit = rows.map(row => row.profit).filter(value => value !== null);
   byId('stats').replaceChildren(...[
     ['Observations',rows.length],['Marketplaces represented',new Set(rows.map(row=>row.platform)).size],
@@ -561,6 +566,7 @@ function renderFulfillment() {
 function renderFinance() {
   renderFulfillment();
   renderOperations();
+  renderMarketplace();
   const selected = payoutForm.elements.key.value;
   payoutForm.elements.key.replaceChildren(...finance.orders.map(row =>
     new Option(row.platform + ' · ' + row.order + ' · ' + row.product,row.key)));
@@ -693,6 +699,7 @@ function renderSupport() {
   }
   refreshAgentOptions();
   renderOperations();
+  renderMarketplace();
 }
 byId('newSupport').onclick = () => {
   editingCase = null;
@@ -774,6 +781,86 @@ function renderOperations() {
     button.onclick = () => task.open(task.row);
     tr.insertCell().append(button);
   }
+}
+let selectedMarketplace = 'eBay';
+for (const name of Object.keys(marketplaces)) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = name;
+  button.onclick = () => { selectedMarketplace = name; renderMarketplace(); };
+  byId('marketplaceTabs').append(button);
+}
+byId('marketplaceAdd').onclick = () => {
+  openEditor();
+  fields.platform.value = selectedMarketplace;
+};
+byId('marketplaceOrder').onclick = () => {
+  orderForm.reset();
+  orderForm.elements.platform.value = selectedMarketplace;
+  orderForm.elements.date.value = localDate(new Date());
+  orderForm.closest('details').open = true;
+  orderForm.elements.order.focus();
+};
+byId('marketplaceCase').onclick = () => {
+  byId('newSupport').click();
+  supportForm.elements.platform.value = selectedMarketplace;
+  byId('supportEditor').open = true;
+  supportForm.elements.product.focus();
+};
+function marketplaceGroups(platform,observations,orders,cases) {
+  const matches = row => row.platform === platform;
+  const selectedOrders = orders.filter(matches);
+  return {
+    research:observations.filter(row => matches(row) && !row.listing),
+    listings:observations.filter(row => matches(row) && row.listing),
+    orders:selectedOrders,
+    payouts:selectedOrders.map(reconcile),
+    cases:cases.filter(matches)
+  };
+}
+function renderMarketplace() {
+  const platform = selectedMarketplace;
+  const groups = marketplaceGroups(platform,records,finance.orders,supportCases);
+  byId('marketplaceTitle').textContent = platform;
+  byId('marketplaceResearch').href = marketplaces[platform];
+  for (const button of byId('marketplaceTabs').children) {
+    const active = button.textContent === platform;
+    button.setAttribute('aria-pressed',String(active));
+    button.classList.toggle('primary',active);
+  }
+  const panels = [
+    ['Research',groups.research,openEditor,row => row.product + ' · ' + row.date],
+    ['Listings',groups.listings,openEditor,row => row.product + ' · ' + {active:'Listed',sold:'Sold',closed:'Closed'}[row.listing]],
+    ['Orders',groups.orders,editOrder,row => row.order + ' · ' + row.product + ' · ' + fulfillmentLabels[fulfillmentState(row)]],
+    ['Payouts',groups.payouts,row => {
+      payoutForm.elements.key.value = row.key;
+      payoutForm.closest('details').open = true;
+      payoutForm.elements.ref.focus();
+    },row => row.order + ' · ' + dollars(row.received) + ' received · ' + row.status],
+    ['Buyer cases',groups.cases,editSupportCase,row => row.product + ' · ' + row.state]
+  ];
+  byId('marketplacePanels').replaceChildren(...panels.map(([title,rows,open,label]) => {
+    const panel = document.createElement('article');
+    panel.className = 'card';
+    const heading = document.createElement('h3');
+    heading.textContent = title + ' (' + rows.length + ')';
+    panel.append(heading);
+    if (!rows.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'No records yet.';
+      panel.append(empty);
+    }
+    for (const row of rows) {
+      const line = document.createElement('p');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label(row);
+      button.onclick = () => open(row);
+      line.append(button);
+      panel.append(line);
+    }
+    return panel;
+  }));
 }
 byId('loadDemo').onclick = () => {
   const sku = 'MOCK-SWK-DRILL-01';
