@@ -3,13 +3,17 @@
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
 .agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}</style>
 <header>SWK Outsalers</header><main>
-<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#agents">Agents</a><button id="loadDemo" type="button">Load mock sales</button><button class="primary" id="add">+ Add product</button></div></div>
+<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><button id="loadDemo" type="button">Load mock sales</button><button class="primary" id="add">+ Add product</button></div></div>
 <p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
 <div class="stats" id="stats"></div>
 <section><h2>Product watchlist</h2><div class="tools"><input id="query" type="search" placeholder="Search products or categories" aria-label="Search products or categories"><select id="market" aria-label="Filter by marketplace"><option value="">All marketplaces</option></select><select id="sort" aria-label="Sort records"><option value="date">Latest observation</option><option value="sold">Most 30-day sales</option><option value="ratio">Highest sales per active listing</option><option value="profit">Highest net profit</option></select><button id="export">Export CSV</button></div><div class="scroll" tabindex="0" aria-label="Watchlist table"><table><thead><tr><th>Product</th><th>Marketplace</th><th>Observed</th><th>Sold / 30d</th><th>Active</th><th>Sales / active</th><th>Sold price</th><th>Net profit</th><th>Max buy</th><th>Source</th><th>Record</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty"></p></section>
 <details><summary>Marketplace research links</summary><div class="links" id="links"></div><p>Use comparable listings with the same model, condition, and included accessories. Leave counts blank when the marketplace uses a different measure or keeps counts private.</p></details>
 <details><summary>How the dashboard calculates profit and demand</summary><p>Net profit is the typical sale price minus acquisition cost, fees, seller-paid shipping, and other costs you enter. Max buy subtracts your target profit instead of acquisition cost. Sales per active listing divides observed 30-day sales by the current active count. It can exceed 1 and is unavailable when the active count is zero or unknown. Each row is a dated observation.</p></details>
-<section class="agents" id="agents"><h2>Agents</h2><p>Run an agent on demand. Each uses this browser's watchlist and records its latest result below.</p><div class="agentgrid" id="agentgrid"></div><details><summary>Agent activity</summary><ol class="agentlog" id="agentlog"></ol><p id="noactivity">No runs yet.</p></details></section><section class="agents" id="finance"><h2>Orders & payouts</h2>
+<section class="agents" id="agents"><h2>Agents</h2><p>Run an agent on demand. Each uses this browser's watchlist and records its latest result below.</p><div class="agentgrid" id="agentgrid"></div><details><summary>Agent activity</summary><ol class="agentlog" id="agentlog"></ol><p id="noactivity">No runs yet.</p></details></section><section class="agents" id="fulfillment"><h2>Fulfillment Queue</h2>
+<p>Every recorded order appears here. Select an order to update its deadline, tracking, status, or shipping cost.</p>
+<p id="fulfillmentSummary" role="status"></p>
+<div class="scroll" tabindex="0" aria-label="Fulfillment orders"><table><thead><tr><th>Order</th><th>Inventory ID</th><th>Due</th><th>Status</th><th>Tracking</th><th>Shipping cost</th></tr></thead><tbody id="fulfillmentRows"></tbody></table></div></section>
+<section class="agents" id="finance"><h2>Orders & payouts</h2>
 <p>Record each sale once per marketplace and order ID. Enter actual payouts as they arrive, including negative adjustments. Use seller proceeds before fees and exclude buyer taxes. Enter all seller-paid shipping and fees, including amounts withheld by the marketplace.</p>
 <details><summary>Add or update an order</summary><form id="orderForm"><div class="fields">
 <label>Marketplace<select name="platform"></select></label><label>Order ID<input name="order" required maxlength="100"></label>
@@ -23,6 +27,9 @@
 <label>Shipping paid separately ($)<input name="shipping" type="number" min="0" step=".01" required value="0"></label>
 <label>Refunds withheld ($)<input name="refunds" type="number" min="0" step=".01" required value="0"></label>
 <label>Target profit ($)<input name="target" type="number" min="0" step=".01"></label>
+<label>Ship-by or pickup date<input name="fulfillBy" type="date"></label>
+<label>Fulfillment status<select name="fulfillment"><option value="">Default for marketplace</option><option value="pack">Ready to pack</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="pickup">Awaiting pickup scheduling</option><option value="scheduled">Pickup scheduled</option><option value="pickedUp">Picked up</option><option value="cancelled">Cancelled</option></select></label>
+<label>Outbound tracking<input name="outboundTracking" maxlength="100"></label>
 </div><div class="actions"><button class="primary">Save order</button></div></form></details>
 <details><summary>Record a payout or adjustment</summary><form id="payoutForm"><div class="fields">
 <label>Order<select name="key" required></select></label><label>Payment or adjustment reference<input name="ref" required maxlength="100"></label>
@@ -281,7 +288,7 @@ const agents = [
       'Recorded notes: ' + (row.notes || 'none'),
       ...finance.orders.filter(order => order.sku && row.sku &&
         order.sku.toLowerCase() === row.sku.toLowerCase() && order.platform === row.platform)
-        .map(order => 'Order ' + order.order + ' · ' + (row.platform === 'Craigslist' ? 'Confirm pickup' : 'Prepare shipment')),
+        .map(order => 'Order ' + order.order + ' · ' + fulfillmentLabels[fulfillmentState(order)]),
       ...inspectionFacts(inspectionFor(row)),
       'Before listing: verify model, condition, included accessories, measurements if relevant, and actual photos.',
       row.platform === 'Craigslist' ? 'After a sale: confirm pickup terms, record payment, and close duplicate listings.'
@@ -512,7 +519,42 @@ function reconcile(row) {
   const lastTransaction = transactions.reduce((latest,payout) => payout.date > latest ? payout.date : latest, row.date);
   return {...row,expected,received,balance,status,lastTransaction,profit:received-row.cost-row.shipping};
 }
+const fulfillmentLabels = {pack:'Ready to pack',shipped:'Shipped',delivered:'Delivered',
+  pickup:'Awaiting pickup scheduling',scheduled:'Pickup scheduled',pickedUp:'Picked up',cancelled:'Cancelled'};
+const fulfillmentState = row => row.fulfillment || (row.platform === 'Craigslist' ? 'pickup' : 'pack');
+function editOrder(order) {
+  for (const field of orderForm.querySelectorAll('[name]')) {
+    const value = order[field.name];
+    field.value = typeof value === 'number' ? (value / 100).toFixed(2) : value ?? '';
+  }
+  orderForm.closest('details').open = true;
+  orderForm.elements.fulfillment.focus();
+}
+function renderFulfillment() {
+  const body = byId('fulfillmentRows');
+  body.replaceChildren();
+  const today = localDate(new Date());
+  const awaiting = row => ['pack','pickup','scheduled'].includes(fulfillmentState(row));
+  let due = 0;
+  for (const order of finance.orders) {
+    const tr = body.insertRow();
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = order.platform + ' ' + order.order + ' · ' + order.product;
+    button.onclick = () => editOrder(order);
+    tr.insertCell().append(button);
+    const overdue = awaiting(order) && order.fulfillBy && order.fulfillBy < today;
+    if (awaiting(order) && order.fulfillBy && order.fulfillBy <= today) due++;
+    for (const value of [order.sku,order.fulfillBy && order.fulfillBy + (overdue ? ' · Overdue' : ''),
+      fulfillmentLabels[fulfillmentState(order)],order.outboundTracking,dollars(order.shipping + order.withheld)]) {
+      tr.insertCell().textContent = value || '—';
+    }
+  }
+  byId('fulfillmentSummary').textContent = finance.orders.length ?
+    due + ' orders due today or overdue.' : 'No orders yet. Record a sale or load mock sales to test the queue.';
+}
 function renderFinance() {
+  renderFulfillment();
   const selected = payoutForm.elements.key.value;
   payoutForm.elements.key.replaceChildren(...finance.orders.map(row =>
     new Option(row.platform + ' · ' + row.order + ' · ' + row.product,row.key)));
@@ -526,14 +568,7 @@ function renderFinance() {
     const label = document.createElement('button');
     label.type = 'button';
     label.textContent = row.platform + ' ' + row.order + ' · ' + row.product;
-    label.onclick = () => {
-      for (const field of orderForm.querySelectorAll('[name]')) {
-        const value = order[field.name];
-        field.value = typeof value === 'number' ? (value / 100).toFixed(2) : value ?? '';
-      }
-      orderForm.closest('details').open = true;
-      orderForm.elements.order.focus();
-    };
+    label.onclick = () => editOrder(order);
     tr.insertCell().append(label);
     for (const value of [dollars(row.expected),dollars(row.received),dollars(row.balance),
       row.balance === 0 ? dollars(row.profit) : 'Pending reconciliation',row.status]) tr.insertCell().textContent = value;
@@ -552,7 +587,7 @@ for (const form of [orderForm,payoutForm]) form.elements.date.value = localDate(
 orderForm.onsubmit = event => {
   event.preventDefault();
   const row = Object.fromEntries(new FormData(orderForm));
-  for (const field of ['order','product','category','sku']) row[field] = row[field].trim();
+  for (const field of ['order','product','category','sku','outboundTracking']) row[field] = row[field].trim();
   if (!row.order || !row.product || !row.category) return financeStatus('Enter an order ID, product, and category.');
   row.key = JSON.stringify([row.platform,row.order]);
   for (const field of ['gross','cost','fees','withheld','shipping','refunds','target']) {
@@ -621,7 +656,11 @@ function supportReply(row) {
   };
   const [reply,action] = templates[row.type];
   const inspected = row.sku ? inspectionFor(row) : null;
-  const facts = [row.facts,...(inspected?.inspection === 'pass' ? inspectionFacts(inspected) : [])].filter(Boolean);
+  const order = row.order && finance.orders.find(order => order.platform === row.platform && order.order === row.order);
+  const shipment = row.type === 'shipping' && order && ['shipped','delivered'].includes(fulfillmentState(order));
+  const facts = [row.facts,shipment ? 'Order status: ' + fulfillmentLabels[fulfillmentState(order)] + '.' : '',
+    shipment && order.outboundTracking ? 'Tracking: ' + order.outboundTracking : '',
+    ...(inspected?.inspection === 'pass' ? inspectionFacts(inspected) : [])].filter(Boolean);
   return [[reply,...facts].join('\n'), row.state === 'resolved' ? 'Case resolved. Review before reopening.' : action];
 }
 function renderSupport() {
@@ -686,7 +725,7 @@ byId('loadDemo').onclick = () => {
   ],(a,b) => a.id === b.id);
   const nextFinance = {
     orders:addMissing(finance.orders,[{key:orderKey,platform:'eBay',order:demoOrder,product,sku,
-      category:'Tools',date,gross:6000,cost:2000,fees:1000,withheld:500,shipping:0,refunds:0,target:2500}],
+      category:'Tools',date,fulfillBy:date,fulfillment:'pack',gross:6000,cost:2000,fees:1000,withheld:500,shipping:0,refunds:0,target:2500}],
       (a,b) => a.key === b.key),
     payouts:addMissing(finance.payouts,[{key:orderKey,ref:'MOCK-PAYOUT-1',date,amount:4500}],
       (a,b) => a.key === b.key && a.ref === b.ref)
