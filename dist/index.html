@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
 .agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}</style>
 <header>SWK Outsalers</header><main>
-<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#marketplaces">Marketplaces</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
+<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#customers">Customers</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#marketplaces">Marketplaces</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
 <section id="testControls" hidden><h2>Test Mode</h2><p>Records here are simulated and stored separately from your business records.</p>
 <div class="tools"><label>Scenario <select id="scenario"><option value="cross">Cross-listed eBay sale</option><option value="cancel">Buyer cancellation</option><option value="return">Buyer return</option><option value="partial">Partial marketplace payout</option></select></label><button id="loadDemo" type="button">Load scenario</button></div><p id="scenarioStatus" role="status"></p></section>
@@ -55,7 +55,7 @@
 <section class="agents" id="finance"><h2>Orders & payouts</h2>
 <p>Record each sale once per marketplace and order ID. Enter actual payouts as they arrive, including negative adjustments. Use seller proceeds before fees and exclude buyer taxes. Enter all seller-paid shipping and fees, including amounts withheld by the marketplace.</p>
 <details><summary>Add or update an order</summary><form id="orderForm"><div class="fields">
-<label>Marketplace<select name="platform"></select></label><label>Order ID<input name="order" required maxlength="100"></label>
+<label>Marketplace<select name="platform"></select></label><label>Customer<select name="customerId" class="customer-picker"></select></label><label>Order ID<input name="order" required maxlength="100"></label>
 <label>Product<input name="product" required maxlength="140"></label><label>Category<input name="category" list="categoryOptions" required maxlength="80"></label>
 <label>Inventory ID<input name="sku" maxlength="80" placeholder="Link sale to a marketplace listing"></label>
 <label>Sale date<input name="date" type="date" required></label>
@@ -78,7 +78,7 @@
 <p>Track buyer questions, order issues, and returns. Enter the marketplace response deadline when one applies.</p>
 <details id="supportEditor"><summary>Add or edit a support case</summary><form id="supportForm"><div class="fields">
 <label>Marketplace<select name="platform"></select></label>
-<label>Order ID<input name="order" maxlength="100" placeholder="Optional before a sale"></label>
+<label>Customer<select name="customerId" class="customer-picker"></select></label><label>Order ID<input name="order" maxlength="100" placeholder="Optional before a sale"></label>
 <label>Product<input name="product" required maxlength="140"></label>
 <label>Issue<select name="type"><option value="question">Product question</option><option value="shipping">Shipping or pickup</option><option value="damage">Damage or wrong item</option><option value="return">Return or refund</option><option value="dispute">Dispute</option></select></label>
 <label>Status<select name="state"><option value="open">Open</option><option value="waiting">Waiting on buyer or marketplace</option><option value="returning">Return in transit</option><option value="resolved">Resolved</option></select></label>
@@ -88,7 +88,18 @@
 <label>Buyer message<textarea name="message" required maxlength="2000" rows="4"></textarea></label>
 <label>Verified details to use in reply<textarea name="facts" maxlength="1000" rows="4" placeholder="Condition, compatibility, shipping details…"></textarea></label>
 </div><div class="actions"><button class="primary">Save case</button><button id="newSupport" type="button">Start new case</button></div></form></details>
-<p id="supportStatus" role="status"></p><div class="scroll" tabindex="0" aria-label="Support cases"><table><thead><tr><th>Case</th><th>Order</th><th>Status</th><th>Deadline</th><th>Return tracking</th><th>Refund</th></tr></thead><tbody id="supportRows"></tbody></table></div></section></main>
+<p id="supportStatus" role="status"></p><div class="scroll" tabindex="0" aria-label="Support cases"><table><thead><tr><th>Case</th><th>Order</th><th>Status</th><th>Deadline</th><th>Return tracking</th><th>Refund</th></tr></thead><tbody id="supportRows"></tbody></table></div></section><section class="agents" id="customers"><h2>Customers &amp; Communications</h2>
+<p>Keep contact details, channel preferences, and a manual conversation history.</p>
+<details id="customerEditor"><summary>Add or edit customer</summary><form id="customerForm"><div class="fields">
+<label>Name<input name="name" required maxlength="120"></label><label>Email<input name="email" type="email" maxlength="180"></label><label>Phone<input name="phone" type="tel" maxlength="50"></label>
+<label>Marketplace<select name="platform"><option value="">Direct customer</option></select></label><label>Marketplace username<input name="username" maxlength="120"></label>
+<label>Preferred contact<select name="preferred"><option value="">Unspecified</option><option>Email</option><option>Phone</option><option>Text</option><option>Marketplace</option></select></label>
+<label><span><input name="emailOptIn" type="checkbox"> Promotional email opt-in</span></label><label><span><input name="textOptIn" type="checkbox"> Promotional text opt-in</span></label></div>
+<div class="actions"><button class="primary">Save customer</button><button id="newCustomer" type="button">Start new customer</button></div></form></details>
+<details><summary>Log a conversation</summary><form id="messageForm"><div class="fields">
+<label>Customer<select name="customerId" class="customer-picker" required></select></label><label>Channel<select name="channel"><option>Email</option><option>Phone</option><option>Text</option><option>Marketplace</option></select></label>
+<label>Direction<select name="direction"><option>Inbound</option><option>Outbound</option></select></label><label>Date<input name="date" type="date" required></label><label>Message or call notes<textarea name="body" required maxlength="2000" rows="4"></textarea></label></div><div class="actions"><button class="primary">Log conversation</button></div></form></details>
+<p id="customerStatus" role="status"></p><div id="customerCards" class="agentgrid"></div></section></main>
 <dialog id="editor"><form id="entry"><h2 id="formTitle">Add product</h2><div class="fields">
 <label>Product or model<input name="product" required maxlength="140"></label><label>Category<input name="category" list="categoryOptions" required maxlength="80" placeholder="Tools, games, appliances…"></label>
 <label>Marketplace<select name="platform" required></select></label><label>Observation date<input name="date" type="date" required></label>
@@ -222,6 +233,7 @@ function render() {
   refreshAgentOptions();
   renderOperations();
   renderMarketplace();
+  renderCustomers();
   const profit = rows.map(row => row.profit).filter(value => value !== null);
   byId('stats').replaceChildren(...[
     ['Observations',rows.length],['Marketplaces represented',new Set(rows.map(row=>row.platform)).size],
@@ -628,6 +640,9 @@ const fulfillmentLabels = {pack:'Ready to pack',shipped:'Shipped',delivered:'Del
   pickup:'Awaiting pickup scheduling',scheduled:'Pickup scheduled',pickedUp:'Picked up',cancelled:'Cancelled'};
 const fulfillmentState = row => row.fulfillment || (row.platform === 'Craigslist' ? 'pickup' : 'pack');
 function editOrder(order) {
+  if (order.customerId && !Array.from(orderForm.elements.customerId.options).some(option => option.value === order.customerId)) {
+    orderForm.elements.customerId.add(new Option('Linked customer unavailable',order.customerId));
+  }
   for (const field of orderForm.querySelectorAll('[name]')) {
     const value = order[field.name];
     field.value = typeof value === 'number' ? (value / 100).toFixed(2) : value ?? '';
@@ -662,6 +677,7 @@ function renderFinance() {
   renderFulfillment();
   renderOperations();
   renderMarketplace();
+  renderCustomers();
   const selected = payoutForm.elements.key.value;
   payoutForm.elements.key.replaceChildren(...finance.orders.map(row =>
     new Option(row.platform + ' · ' + row.order + ' · ' + row.product,row.key)));
@@ -772,6 +788,9 @@ function supportReply(row) {
   return [[reply,...facts].join('\n'), row.state === 'resolved' ? 'Case resolved. Review before reopening.' : action];
 }
 function editSupportCase(row) {
+  if (row.customerId && !Array.from(supportForm.elements.customerId.options).some(option => option.value === row.customerId)) {
+    supportForm.elements.customerId.add(new Option('Linked customer unavailable',row.customerId));
+  }
   editingCase = row.id;
   for (const field of supportForm.querySelectorAll('[name]')) {
     field.value = field.name === 'refund' && row.refund !== null ? (row.refund/100).toFixed(2) : row[field.name] ?? '';
@@ -796,6 +815,7 @@ function renderSupport() {
   refreshAgentOptions();
   renderOperations();
   renderMarketplace();
+  renderCustomers();
 }
 byId('newSupport').onclick = () => {
   editingCase = null;
@@ -1300,11 +1320,102 @@ byId('addLocal').onclick = () => {
   fields.localStatus.value = 'available';
   byId('localEditor').open = true;
 };
+const customerKey = storageKey('resale-customers-v1');
+let customers = [];
+let editingCustomer = null;
+const customerForm = byId('customerForm');
+const messageForm = byId('messageForm');
+const customerStatus = message => { byId('customerStatus').textContent = message; };
+try { customers = JSON.parse(localStorage.getItem(customerKey) || '[]'); }
+catch { customerStatus('Could not load customer records.'); }
+for (const platform of Object.keys(marketplaces)) customerForm.elements.platform.add(new Option(platform,platform));
+messageForm.elements.date.value = localDate(new Date());
+function saveCustomers(next,message) {
+  try { localStorage.setItem(customerKey,JSON.stringify(next)); }
+  catch { customerStatus('This browser could not save the customer record.'); return false; }
+  customers = next;
+  renderCustomers();
+  customerStatus(message);
+  return true;
+}
+function editCustomer(row) {
+  editingCustomer = row.id;
+  for (const field of customerForm.querySelectorAll('[name]')) {
+    if (field.type === 'checkbox') field.checked = Boolean(row[field.name]);
+    else field.value = row[field.name] ?? '';
+  }
+  byId('customerEditor').open = true;
+  customerForm.elements.name.focus();
+}
+function renderCustomers() {
+  for (const select of document.querySelectorAll('.customer-picker')) {
+    const selected = select.value;
+    select.replaceChildren(new Option(select.required ? 'Choose customer' : 'No customer linked',''),
+      ...customers.map(row => new Option(row.name + (row.username ? ' · '+row.username : ''),row.id)));
+    if (selected && !customers.some(row => row.id === selected)) select.add(new Option('Linked customer unavailable',selected));
+    select.value = selected;
+  }
+  byId('customerCards').replaceChildren(...customers.map(row => {
+    const card = document.createElement('article');
+    card.className = 'card';
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.textContent = row.name;
+    edit.onclick = () => editCustomer(row);
+    card.append(edit);
+    const orders = finance.orders.filter(order => order.customerId === row.id);
+    const cases = supportCases.filter(item => item.customerId === row.id);
+    for (const line of [
+      [row.email,row.phone,[row.platform,row.username].filter(Boolean).join(' ')].filter(Boolean).join(' · '),
+      'Contact preference: ' + (row.preferred || 'Unspecified'),
+      'Promotional opt-ins: ' + ([row.emailOptIn && 'Email',row.textOptIn && 'Text'].filter(Boolean).join(', ') || 'None'),
+      'Orders: ' + (orders.map(order => order.platform+' '+order.order).join(', ') || 'None'),
+      'Support cases: ' + (cases.map(item => item.product+' ('+item.state+')').join(', ') || 'None')
+    ].filter(Boolean)) {
+      const p = document.createElement('p');
+      p.textContent = line;
+      card.append(p);
+    }
+    const history = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Conversation history (' + (row.messages?.length ?? 0) + ')';
+    history.append(summary);
+    for (const message of row.messages ?? []) {
+      const p = document.createElement('p');
+      p.textContent = [message.date,message.channel,message.direction,message.body].join(' · ');
+      history.append(p);
+    }
+    card.append(history);
+    return card;
+  }));
+}
+byId('newCustomer').onclick = () => { editingCustomer = null; customerForm.reset(); };
+customerForm.onsubmit = event => {
+  event.preventDefault();
+  const row = Object.fromEntries([...new FormData(customerForm)].map(([key,value])=>[key,value.trim()]));
+  if (!row.name) return customerStatus('Enter a customer name.');
+  if ((row.emailOptIn && !row.email) || (row.textOptIn && !row.phone)) return customerStatus('Add the contact detail for each selected opt-in.');
+  row.emailOptIn = Boolean(row.emailOptIn);
+  row.textOptIn = Boolean(row.textOptIn);
+  row.id = editingCustomer ?? crypto.randomUUID();
+  row.messages = customers.find(item => item.id === row.id)?.messages ?? [];
+  if (saveCustomers([...customers.filter(item => item.id !== row.id),row],'Customer saved.')) byId('newCustomer').click();
+};
+messageForm.onsubmit = event => {
+  event.preventDefault();
+  const {customerId,...message} = Object.fromEntries(new FormData(messageForm));
+  message.body = message.body.trim();
+  if (!message.body || !customers.some(row => row.id === customerId)) return customerStatus('Choose a customer and enter conversation notes.');
+  const next = customers.map(row => row.id === customerId ? {...row,messages:[message,...(row.messages ?? [])]} : row);
+  if (saveCustomers(next,'Conversation logged.')) messageForm.elements.body.value = '';
+};
 render();
 renderActivity();
 renderFinance();
 renderSupport();
+renderCustomers();
 const sharedSections = {
+  customers:{label:'Customer records',key:customerKey,get:()=>customers,set:value=>{customers=value; renderCustomers();}},
   categories:{label:'Product categories',key:categoryKey,get:()=>categories,set:value=>{categories=value; renderMarketplace();}},
   inventory:{label:'Inventory & watchlist',key,get:()=>records,set:value=>{records=value; render();}},
   finance:{label:'Orders & payouts',key:financeKey,get:()=>finance,set:value=>{finance=value; renderFinance();}},

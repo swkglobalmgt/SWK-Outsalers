@@ -1,11 +1,11 @@
 import { dashboard } from './dashboard.js';
 
-const sections = ['inventory','finance','support','activity','categories'];
+const sections = ['inventory','finance','support','activity','categories','customers'];
 const permissions = {
   owner: sections,
   inventory: ['inventory','categories'],
   finance: ['finance'],
-  support: ['support']
+  support: ['support','customers']
 };
 
 function authorize(request, env) {
