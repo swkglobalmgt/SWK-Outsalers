@@ -37,6 +37,55 @@ function applyRecordChanges(section,value,changes) {
   }
   return section === 'inventory' ? [...result.values()] : {...value,orders:[...result.values()]};
 }
+const houstonTime = new Intl.DateTimeFormat('sv-SE',{
+  timeZone:'America/Chicago',dateStyle:'short',timeStyle:'short',hourCycle:'h23'
+});
+const normalizedSku = row => typeof row.sku === 'string' ? row.sku.trim().toLowerCase() : '';
+const held = row => ['reserved','scheduled'].includes(row.localStatus);
+function inventoryConflict(previous,next,orders,now = new Date()) {
+  const old = new Map(previous.map(row => [row.id,row]));
+  const minute = houstonTime.format(now).replace(' ','T');
+  for (const row of next) {
+    if (!held(row) && row.localStatus !== 'pickedUp') continue;
+    const before = old.get(row.id);
+    if (before && ['sku','localStatus','holdUntil','pickupAt'].every(key => before[key] === row[key])) continue;
+    const sku = normalizedSku(row);
+    if (!sku) return 'Enter an Inventory ID for this Houston item.';
+    if (held(row) && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(row.holdUntil || '') ||
+        row.holdUntil <= minute || (row.pickupAt && row.pickupAt > row.holdUntil))) {
+      return 'Set a future Houston hold expiration that covers the pickup time.';
+    }
+    if (row.localStatus === 'scheduled' && !row.pickupAt) return 'Enter the pickup appointment.';
+    if (row.localStatus === 'pickedUp' && before?.holdUntil && before.holdUntil <= minute) {
+      return 'Extend the expired hold before confirming pickup.';
+    }
+    if (next.some(other => other.id !== row.id && normalizedSku(other) === sku &&
+        (other.listing === 'sold' || other.localStatus === 'pickedUp' ||
+          (held(other) && (!other.holdUntil || other.holdUntil > minute)))) ||
+        orders.some(order => normalizedSku(order) === sku && order.platform !== 'Craigslist' &&
+          !['cancelled','pickup','scheduled','pickedUp'].includes(order.fulfillment))) {
+      return 'This Inventory ID already has a sale or another hold. Resolve the conflict before saving.';
+    }
+  }
+  return '';
+}
+const financeRevisionCheck = "COALESCE((SELECT revision FROM shared_records WHERE section='finance'),0)=?";
+async function inventoryGuard(db,section,previous,next) {
+  if (section !== 'inventory') return {revision:null,error:''};
+  const finance = await db.prepare("SELECT revision,payload FROM shared_records WHERE section='finance'").bind().first();
+  return {revision:finance?.revision ?? 0,error:inventoryConflict(previous,next,finance ? JSON.parse(finance.payload).orders : [])};
+}
+function writeSection(db,{section,current,revision,payload,event,financeRevision}) {
+  const guarded = financeRevision !== null;
+  if (current) {
+    const sql = 'UPDATE shared_records SET revision=?,payload=?,change_event=COALESCE(?,change_event) WHERE section=? AND revision=?' +
+      (guarded ? ' AND ' + financeRevisionCheck : '');
+    return db.prepare(sql).bind(revision,payload,event,section,current.revision,...(guarded ? [financeRevision] : []));
+  }
+  const sql = 'INSERT INTO shared_records(section,revision,payload,change_event) SELECT ?,1,?,? WHERE ' +
+    (guarded ? financeRevisionCheck : '1') + ' ON CONFLICT(section) DO NOTHING';
+  return db.prepare(sql).bind(section,payload,event,...(guarded ? [financeRevision] : []));
+}
 async function patchRecords(db,section,change,actor) {
   if (!Array.isArray(change?.changes) || !change.changes.length || change.changes.length > 250 ||
       new Set(change.changes.map(row => row?.id)).size !== change.changes.length ||
@@ -54,11 +103,9 @@ async function patchRecords(db,section,change,actor) {
     if (!next) return json({error:'A shared record changed. Load the latest version before editing again.'},409);
     const payload = JSON.stringify(next);
     const revision = (current?.revision ?? 0)+1;
-    const statement = current
-      ? db.prepare('UPDATE shared_records SET revision=?,payload=?,change_event=? WHERE section=? AND revision=?')
-          .bind(revision,payload,event,section,current.revision)
-      : db.prepare('INSERT INTO shared_records(section,revision,payload,change_event) VALUES(?,1,?,?) ON CONFLICT(section) DO NOTHING')
-          .bind(section,payload,event);
+    const guard = await inventoryGuard(db,section,value,next);
+    if (guard.error) return json({error:guard.error},409);
+    const statement = writeSection(db,{section,current,revision,payload,event,financeRevision:guard.revision});
     if ((await statement.run()).meta.changes) return json({revision,records:next});
   }
   return json({error:'Shared records are busy. Retry after loading the latest version.'},409);
@@ -103,9 +150,12 @@ export default {
       }
       const revision = change.revision + 1;
       const payload = JSON.stringify(change.records);
-      const statement = change.revision === 0
-        ? env.DB.prepare('INSERT INTO shared_records (section, revision, payload) VALUES (?, 1, ?) ON CONFLICT(section) DO NOTHING').bind(section,payload)
-        : env.DB.prepare('UPDATE shared_records SET revision = ?, payload = ? WHERE section = ? AND revision = ?').bind(revision,payload,section,change.revision);
+      const current = await env.DB.prepare('SELECT revision,payload FROM shared_records WHERE section=?').bind(section).first();
+      if ((current?.revision ?? 0) !== change.revision) return json({error:'Load the latest shared records before publishing.'},409);
+      const previous = section === 'inventory' && current ? JSON.parse(current.payload) : [];
+      const guard = await inventoryGuard(env.DB,section,previous,change.records);
+      if (guard.error) return json({error:guard.error},409);
+      const statement = writeSection(env.DB,{section,current,revision,payload,event:null,financeRevision:guard.revision});
       const result = await statement.run();
       if (!result.meta.changes) return json({error:'A teammate saved newer records. Load them before publishing again.'},409);
       return json({revision});

@@ -389,17 +389,17 @@ function openEditor(row) {
   byId('localEditor').open = Boolean(row?.localStatus);
   editor.showModal();
 }
-function save(next) {
+function save(next,sharedConfirmed = false) {
   try { localStorage.setItem(key,JSON.stringify(next)); }
   catch { editor.close(); notify('This browser could not save the change.'); return false; }
-  queueSharedChanges('inventory',records,next);
+  if (!sharedConfirmed) queueSharedChanges('inventory',records,next);
   records = next;
   editor.close();
   notify('');
   render();
   return true;
 }
-form.onsubmit = event => {
+form.onsubmit = async event => {
   event.preventDefault();
   const row = Object.fromEntries(new FormData(form));
   for (const field of ['product','category']) {
@@ -457,7 +457,9 @@ form.onsubmit = event => {
   if (inspectionFields.some(field => row[field] !== (previous?.[field] ?? ''))) row.inspectedAt = new Date().toISOString();
   else if (previous?.inspectedAt) row.inspectedAt = previous.inspectedAt;
   const next = editing ? records.map(record => record.id===editing ? row : record) : [...records,row];
-  if (save(next) && row.listing === 'sold') {
+  const guarded = !testMode && ['reserved','scheduled','pickedUp'].includes(row.localStatus);
+  if (guarded && !await confirmSharedPickup(previous,row,event.submitter)) return;
+  if (save(next,guarded) && row.listing === 'sold') {
     byId('inventory-run').click();
     byId('inventory-run').scrollIntoView({block:'center'});
     byId('inventory-run').focus({preventScroll:true});
@@ -2403,6 +2405,35 @@ let syncing = false;
 const directSections = new Set();
 let directQueue = Promise.resolve();
 let directPending = 0;
+let confirmingPickup = false;
+async function confirmSharedPickup(before,after,button) {
+  if (confirmingPickup) return false;
+  if (!directSections.has('inventory')) {
+    notify('Open Shared records and load shared inventory before saving a hold or pickup.');
+    editor.close();
+    revealWorkspace('sharedRecords');
+    sharedPicker.value = 'inventory';
+    sharedButtons();
+    return false;
+  }
+  confirmingPickup = true;
+  if (button) button.disabled = true;
+  try {
+    await directQueue;
+    if (!directSections.has('inventory')) throw new Error('Load the latest shared inventory before retrying.');
+    await sharedRequest('inventory',{changes:[{id:after.id,before:before ?? null,after}]},'PATCH');
+    revisions.delete('inventory');
+    sharedButtons();
+    return true;
+  } catch (error) {
+    fields.localStatus.setCustomValidity(error.message);
+    fields.localStatus.reportValidity();
+    return false;
+  } finally {
+    confirmingPickup = false;
+    if (button) button.disabled = false;
+  }
+}
 function queueSharedChanges(section,previous,next) {
   if (testMode || !directSections.has(section)) return;
   const inventory = section === 'inventory';
