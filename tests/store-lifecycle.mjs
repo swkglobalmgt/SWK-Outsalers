@@ -127,3 +127,57 @@ assert.equal(statement.adjustments[0].amount,-125);
 assert.equal(statement.history.length,4);
 assert.equal((await request('commission-payroll')).status,403);
 console.log('PASS: payroll payment gate, splits, rule snapshot, approval, simulated payment, adjustments and access.');
+
+const html = readFileSync(new URL('dist/index.html', root), 'utf8');
+const script = html.split('<script>')[1].split('</script>')[0];
+new Function(script);
+const routeSource = script.slice(script.indexOf('function showWorkspace('),script.indexOf('function revealWorkspace('));
+const keys = ['overviewPage','watchlist','products','finance','customers','payroll','storeSetup','sharedRecords','testControls'];
+const makeRoutes = (testMode,alternateMock,owner) => {
+  const nodes = new Map(keys.map(id=>[id,{
+    id,hidden:id==='storeSetup'&&!owner,matches:()=>false,
+    classList:{toggle(name,off){this.off=off;}}
+  }]));
+  const links = new Map(keys.map(id=>[id,{
+    textContent:id,setAttribute(name,value){this.current=value;},removeAttribute(){delete this.current;}
+  }]));
+  const route = new Function('testPages','testMode','alternateMock','linkById','byId','workspaceItems',
+    'pageTitle','menu','nav',routeSource+'return showWorkspace;')(
+    ['testControls','ebayImport','houstonMock'],testMode,alternateMock,links,id=>nodes.get(id),
+    [...nodes.values()],{},{setAttribute(){}},{classList:{remove(){}}});
+  return target => {
+    route(target);
+    const active = [...links].filter(([,link])=>link.current==='page');
+    assert.equal(active.length,1);
+    assert.equal(nodes.get(active[0][0]).classList.off,false);
+    return active[0][0];
+  };
+};
+const mainRoutes = makeRoutes(false,false,true);
+assert.equal(mainRoutes(''),'overviewPage');
+for (const page of ['watchlist','products','finance','customers','payroll','storeSetup']) {
+  assert.match(html,new RegExp('href="#'+page+'"'));
+  assert.equal(mainRoutes(page),page);
+}
+assert.equal(makeRoutes(false,false,false)('storeSetup'),'overviewPage');
+const storeRoutes = makeRoutes(true,true,true);
+assert.equal(storeRoutes('overviewPage'),'overviewPage');
+assert.equal(storeRoutes('payroll'),'payroll');
+assert.equal(storeRoutes('sharedRecords'),'sharedRecords');
+assert.equal(makeRoutes(true,false,false)('sharedRecords'),'overviewPage');
+
+const exportSource = script.slice(script.indexOf("byId('payrollExport').onclick"),script.indexOf("byId('purchaseThanks').hidden = true"));
+const exportButton = {};
+let exported;
+let clicked = false;
+const download = {click(){clicked=true;}};
+new Function('byId','showPayrollEntries','URL','document','setTimeout',exportSource)(
+  ()=>exportButton,
+  ()=>[{staff:'test@example.test',order:'TEST-1',period:'2026-11',amount:-125,status:'Adjustment recorded',reason:'Refund, partial'}],
+  {createObjectURL(blob){exported=blob;return 'blob:mock';}},
+  {createElement:()=>download},()=>{});
+exportButton.onclick();
+assert.equal(download.download,'test-commission-statement.csv');
+assert.equal(clicked,true);
+assert.match(await exported.text(),/"test@example.test","TEST-1","2026-11",-125,"Adjustment recorded","Refund, partial"/);
+console.log('PASS: dashboard routes, store landing, and commission CSV export.');
