@@ -2461,7 +2461,7 @@ const workspaceItems = [...document.querySelector('main').children].filter(node 
 const linkById = new Map(workspaceLinks.map(link => [link.hash.slice(1),link]));
 function showWorkspace(target,focus = false) {
   const page = testPages.includes(target) && testMode ? 'testControls' :
-    linkById.has(target) && target !== 'testControls' && (target !== 'sharedRecords' || !testMode) ? target : 'overviewPage';
+    linkById.has(target) && target !== 'testControls' && (target !== 'sharedRecords' || !testMode || alternateMock) ? target : 'overviewPage';
   for (const item of workspaceItems) {
     const supportWatchlist = page === 'watchlist' && item.matches('details, #stats');
     const testSection = page === 'testControls' && testPages.includes(item.id);
@@ -2688,7 +2688,7 @@ async function confirmSharedPickup(before,after,button) {
   }
 }
 function queueSharedChanges(section,previous,next) {
-  if (testMode || !directSections.has(section)) return;
+  if ((testMode && !alternateMock) || !directSections.has(section)) return;
   const index = value => section === 'finance'
     ? new Map([...value.orders.map(row => [row.key,row]),
       ...value.payouts.map(row => [JSON.stringify(['payout',row.key,row.ref]),row])])
@@ -2724,7 +2724,7 @@ function queueSharedChanges(section,previous,next) {
 }
 
 async function sharedRequest(section,change,method = 'PUT') {
-  const response = await fetch('/api/shared/'+section,change === undefined ? {cache:'no-store'} : {
+  const response = await fetch('/api/shared/'+section+(alternateMock ? '?store=harbor-test' : ''),change === undefined ? {cache:'no-store'} : {
     method,headers:{'Content-Type':'application/json'},body:JSON.stringify(change)
   });
   const data = await response.json();
@@ -2783,7 +2783,7 @@ byId('sharedHistory').onclick = async () => {
 sharedPicker.onchange = () => { byId('sharedHistoryRows').replaceChildren(); sharedButtons(); };
 sharedLoad.onclick = () => syncSection(true);
 sharedSave.onclick = () => syncSection(false);
-if (testMode) {
+if (testMode && !alternateMock) {
   byId('sharedRecords').hidden = true;
   byId('sharedNav').hidden = true;
 } else {
@@ -2792,7 +2792,7 @@ if (testMode) {
     byId('sharedTasks').hidden = false;
     if (location.hash === '#operations') refreshSharedTasks();
     for (const name of sections) sharedPicker.add(new Option(sharedSections[name].label,name));
-    sharedStatus('Signed in as '+role+'. Select a section to load shared records.');
+    sharedStatus('Signed in as '+role+' · '+(alternateMock ? 'Harbor Supply test data' : 'SWK Outsellers business data')+'. Select a section to load shared records.');
     sharedButtons();
   }).catch(() => sharedStatus('Shared access is unavailable for this session. Browser records are available.'));
 }

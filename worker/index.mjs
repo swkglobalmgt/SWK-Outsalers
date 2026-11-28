@@ -8,12 +8,14 @@ const permissions = {
   support: ['support','customers']
 };
 
-function authorize(request, env) {
+const stores = new Map([['outsellers',''],['harbor-test','store:harbor-test:']]);
+const scopedSection = (store,section) => store + section;
+function authorize(request, env, store) {
   if (!request.headers.get('oai-authenticated-user-id')) return null;
   const email = request.headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
   if (!email) return null;
   if (email === env.OUTSALERS_OWNER_EMAIL?.trim().toLowerCase()) return 'owner';
-  const staff = JSON.parse(env.OUTSALERS_STAFF_ROLES || '{}');
+  const staff = JSON.parse((store ? env.HARBOR_TEST_STAFF_ROLES : env.OUTSALERS_STAFF_ROLES) || '{}');
   const role = Object.hasOwn(staff,email) ? staff[email] : null;
   return ['inventory','finance','support'].includes(role) ? role : null;
 }
@@ -72,24 +74,25 @@ function inventoryConflict(previous,next,orders,now = new Date()) {
   }
   return '';
 }
-const financeRevisionCheck = "COALESCE((SELECT revision FROM shared_records WHERE section='finance'),0)=?";
-async function inventoryGuard(db,section,previous,next) {
+const financeRevisionCheck = "COALESCE((SELECT revision FROM shared_records WHERE section=?),0)=?";
+async function inventoryGuard(db,store,section,previous,next) {
   if (section !== 'inventory') return {revision:null,error:''};
-  const finance = await db.prepare("SELECT revision,payload FROM shared_records WHERE section='finance'").bind().first();
+  const finance = await db.prepare("SELECT revision,payload FROM shared_records WHERE section=?").bind(scopedSection(store,'finance')).first();
   return {revision:finance?.revision ?? 0,error:inventoryConflict(previous,next,finance ? JSON.parse(finance.payload).orders : [])};
 }
-function writeSection(db,{section,current,revision,payload,event,financeRevision}) {
+function writeSection(db,{store,section,current,revision,payload,event,financeRevision}) {
+  const storageSection = scopedSection(store,section);
   const guarded = financeRevision !== null;
   if (current) {
     const sql = 'UPDATE shared_records SET revision=?,payload=?,change_event=COALESCE(?,change_event) WHERE section=? AND revision=?' +
       (guarded ? ' AND ' + financeRevisionCheck : '');
-    return db.prepare(sql).bind(revision,payload,event,section,current.revision,...(guarded ? [financeRevision] : []));
+    return db.prepare(sql).bind(revision,payload,event,storageSection,current.revision,...(guarded ? [scopedSection(store,'finance'),financeRevision] : []));
   }
   const sql = 'INSERT INTO shared_records(section,revision,payload,change_event) SELECT ?,1,?,? WHERE ' +
     (guarded ? financeRevisionCheck : '1') + ' ON CONFLICT(section) DO NOTHING';
-  return db.prepare(sql).bind(section,payload,event,...(guarded ? [financeRevision] : []));
+  return db.prepare(sql).bind(storageSection,payload,event,...(guarded ? [scopedSection(store,'finance'),financeRevision] : []));
 }
-async function patchRecords(db,section,change,actor) {
+async function patchRecords(db,store,section,change,actor) {
   if (!Array.isArray(change?.changes) || !change.changes.length || change.changes.length > 250 ||
       new Set(change.changes.map(row => row?.id)).size !== change.changes.length ||
       change.changes.some(row => !row || typeof row.id !== 'string' || !row.id || row.id.length > 1000 ||
@@ -100,15 +103,15 @@ async function patchRecords(db,section,change,actor) {
   const event = JSON.stringify({actor,operation:crypto.randomUUID(),records:change.changes.map(({id,before,after}) =>
     ({id,action:after === null ? 'delete' : before === null ? 'create' : 'update'}))});
   for (let attempt = 0; attempt < 4; attempt++) {
-    const current = await db.prepare('SELECT revision,payload FROM shared_records WHERE section = ?').bind(section).first();
+    const current = await db.prepare('SELECT revision,payload FROM shared_records WHERE section = ?').bind(scopedSection(store,section)).first();
     const value = current ? JSON.parse(current.payload) : section === 'finance' ? {orders:[],payouts:[]} : [];
     const next = applyRecordChanges(section,value,change.changes);
     if (!next) return json({error:'A shared record changed. Load the latest version before editing again.'},409);
     const payload = JSON.stringify(next);
     const revision = (current?.revision ?? 0)+1;
-    const guard = await inventoryGuard(db,section,value,next);
+    const guard = await inventoryGuard(db,store,section,value,next);
     if (guard.error) return json({error:guard.error},409);
-    const statement = writeSection(db,{section,current,revision,payload,event,financeRevision:guard.revision});
+    const statement = writeSection(db,{store,section,current,revision,payload,event,financeRevision:guard.revision});
     if ((await statement.run()).meta.changes) return json({revision,records:next});
   }
   return json({error:'Shared records are busy. Retry after loading the latest version.'},409);
@@ -148,10 +151,11 @@ function activeTasks(inventory,finance) {
   }
   return tasks;
 }
-async function operationsEndpoint(request,env,url,role) {
+async function operationsEndpoint(request,env,url,role,store) {
   const db = env.DB;
-  const snapshot = await db.prepare("SELECT section,revision,payload FROM shared_records WHERE section IN ('inventory','finance') OR section LIKE 'task:%'").bind().all();
-  const sets = new Map(snapshot.results.map(row => [row.section,row]));
+  const snapshot = await db.prepare("SELECT section,revision,payload FROM shared_records WHERE section IN (?,?) OR section LIKE ?")
+    .bind(scopedSection(store,'inventory'),scopedSection(store,'finance'),scopedSection(store,'task:%')).all();
+  const sets = new Map(snapshot.results.map(row => [row.section.slice(store.length),row]));
   const value = (section,fallback) => sets.has(section) ? JSON.parse(sets.get(section).payload) : fallback;
   const active = activeTasks(value('inventory',[]),value('finance',{orders:[],payouts:[]}));
   const visible = task => taskRoles[task.kind]?.includes(role);
@@ -161,7 +165,7 @@ async function operationsEndpoint(request,env,url,role) {
       return {...task,title:taskTitles[task.kind],revision:saved?.revision ?? 0,
         assignee:'',status:'Open',history:[],...(saved ? JSON.parse(saved.payload) : {}),...task};
     });
-    for (const saved of snapshot.results.filter(row => row.section.startsWith('task:'))) {
+    for (const saved of [...sets].filter(([key]) => key.startsWith('task:')).map(([,row]) => row)) {
       const task = JSON.parse(saved.payload);
       if (!active.has(task.id) && visible(task)) rows.push({...task,title:taskTitles[task.kind],revision:saved.revision,status:'Resolved'});
     }
@@ -187,7 +191,7 @@ async function operationsEndpoint(request,env,url,role) {
   const history = current ? JSON.parse(current.payload).history : [];
   const event = {at:new Date().toISOString(),actor:request.headers.get('oai-authenticated-user-id'),assignee:assignee.trim(),status};
   const payload = JSON.stringify({...task,assignee:event.assignee,status,history:[event,...history].slice(0,30)});
-  const statement = writeSection(db,{section,current,revision:revision+1,payload,event:null,financeRevision:null});
+  const statement = writeSection(db,{store,section,current,revision:revision+1,payload,event:null,financeRevision:null});
   if (!(await statement.run()).meta.changes) return json({error:'A teammate updated this task. Refresh the queue.'},409);
   return json({saved:true});
 }
@@ -200,24 +204,27 @@ export default {
     }
     if (!url.pathname.startsWith('/api/shared/')) return json({error:'Not found'},404);
     try {
-      const role = authorize(request,env);
+      const storeId = url.searchParams.get('store') ?? 'outsellers';
+      if (!stores.has(storeId)) return json({error:'Unknown store.'},404);
+      const store = stores.get(storeId);
+      const role = authorize(request,env,store);
       if (!role) return json({error:'Sign in with an approved account.'},403);
       const [section,action,...extra] = url.pathname.slice('/api/shared/'.length).split('/');
       if (extra.length || (action && (action !== 'history' || !patchable(section)))) return json({error:'Not found'},404);
-      if (section === 'session' && request.method === 'GET') return json({role,sections:permissions[role]});
+      if (section === 'session' && request.method === 'GET') return json({role,store:storeId,sections:permissions[role]});
       if (section === 'operations' && !action) {
         if (!env.DB) return json({error:'Shared database is not available.'},503);
-        return await operationsEndpoint(request,env,url,role);
+        return await operationsEndpoint(request,env,url,role,store);
       }
       if (!permissions[role].includes(section)) return json({error:'This section is outside your role.'},403);
       if (!env.DB) return json({error:'Shared database is not available.'},503);
       if (action === 'history') {
         if (request.method !== 'GET') return json({error:'Method not allowed'},405);
-        const history = await env.DB.prepare('SELECT occurred_at,event FROM record_history WHERE section=? ORDER BY id DESC LIMIT 25').bind(section).all();
+        const history = await env.DB.prepare('SELECT occurred_at,event FROM record_history WHERE section=? ORDER BY id DESC LIMIT 25').bind(scopedSection(store,section)).all();
         return json({history:history.results.map(row => ({at:row.occurred_at,...JSON.parse(row.event)}))});
       }
       if (request.method === 'GET') {
-        const row = await env.DB.prepare('SELECT revision, payload FROM shared_records WHERE section = ?').bind(section).first();
+        const row = await env.DB.prepare('SELECT revision, payload FROM shared_records WHERE section = ?').bind(scopedSection(store,section)).first();
         return json(row ? {revision:row.revision,records:JSON.parse(row.payload)} : {revision:0,records:null});
       }
       if (request.method !== 'PUT' && !(request.method === 'PATCH' && patchable(section))) return json({error:'Method not allowed'},405);
@@ -229,18 +236,18 @@ export default {
       let change;
       try { change = JSON.parse(raw); }
       catch { return json({error:'Invalid JSON.'},400); }
-      if (request.method === 'PATCH') return await patchRecords(env.DB,section,change,request.headers.get('oai-authenticated-user-id'));
+      if (request.method === 'PATCH') return await patchRecords(env.DB,store,section,change,request.headers.get('oai-authenticated-user-id'));
       if (!Number.isSafeInteger(change?.revision) || change.revision < 0 || !validRecords(section,change.records)) {
         return json({error:'Invalid record set.'},400);
       }
       const revision = change.revision + 1;
       const payload = JSON.stringify(change.records);
-      const current = await env.DB.prepare('SELECT revision,payload FROM shared_records WHERE section=?').bind(section).first();
+      const current = await env.DB.prepare('SELECT revision,payload FROM shared_records WHERE section=?').bind(scopedSection(store,section)).first();
       if ((current?.revision ?? 0) !== change.revision) return json({error:'Load the latest shared records before publishing.'},409);
       const previous = section === 'inventory' && current ? JSON.parse(current.payload) : [];
-      const guard = await inventoryGuard(env.DB,section,previous,change.records);
+      const guard = await inventoryGuard(env.DB,store,section,previous,change.records);
       if (guard.error) return json({error:guard.error},409);
-      const statement = writeSection(env.DB,{section,current,revision,payload,event:null,financeRevision:guard.revision});
+      const statement = writeSection(env.DB,{store,section,current,revision,payload,event:null,financeRevision:guard.revision});
       const result = await statement.run();
       if (!result.meta.changes) return json({error:'A teammate saved newer records. Load them before publishing again.'},409);
       return json({revision});
