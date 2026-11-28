@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
 .agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}</style>
 <header>SWK Outsalers</header><main>
-<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#marketplaces">Marketplaces</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
+<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#marketplaces">Marketplaces</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
 <section id="testControls" hidden><h2>Test Mode</h2><p>Records here are simulated and stored separately from your business records.</p>
 <div class="tools"><label>Scenario <select id="scenario"><option value="cross">Cross-listed eBay sale</option><option value="cancel">Buyer cancellation</option><option value="return">Buyer return</option><option value="partial">Partial marketplace payout</option></select></label><button id="loadDemo" type="button">Load scenario</button></div><p id="scenarioStatus" role="status"></p></section>
@@ -14,7 +14,15 @@
 <section class="agents" id="marketplaces"><h2>Marketplaces</h2>
 <div class="tools" id="marketplaceTabs" role="group" aria-label="Choose marketplace"></div>
 <h3 id="marketplaceTitle"></h3><div class="tools"><a id="marketplaceResearch" target="_blank" rel="noopener noreferrer">Open marketplace research</a><button id="marketplaceAdd" type="button">Add observation</button><button id="marketplaceOrder" type="button">Add order</button><button id="marketplaceCase" type="button">Add buyer case</button></div>
-<div class="agentgrid" id="marketplacePanels"></div></section>
+<div class="agentgrid" id="marketplacePanels"></div>
+</section><section class="agents" id="topSellers"><h2>Top Sellers</h2>
+<div class="tools"><label>Marketplace <select id="rankPlatform"><option value="">All marketplaces</option></select></label></div>
+<div class="agentgrid">
+<article class="card"><h3>Marketplace demand</h3><p>Recorded market research, separate from your orders. Rankings use one evidence type at a time.</p>
+<label>Evidence <select id="rankEvidence"><option value="confirmed">Confirmed 30-day sales</option><option value="sampled">Sampled 30-day sales</option><option value="rank">Category sales rank</option><option value="local">Local listing signals</option><option value="unclassified">Unclassified observations</option></select></label><ol id="marketLeaderboard"></ol><p id="marketRankEmpty"></p></article>
+<article class="card"><h3>SWK Outsalers sales</h3><p>Products by recorded non-cancelled orders in the last 30 days. Counts are orders. Refunded orders are labeled.</p><ol id="ownLeaderboard"></ol><p id="ownRankEmpty"></p></article>
+<article class="card"><h3>Sourcing priority</h3><p>Ranks candidates with recent confirmed sales and profit at or above target by estimated profit × sales ÷ (sales + active listings). Check availability and condition before buying.</p><ol id="buyLeaderboard"></ol><p id="buyRankEmpty"></p></article>
+</div></section>
 <section class="agents" id="operations"><h2>Operations Queue</h2>
 <p id="operationsSummary" role="status"></p>
 <div class="scroll" tabindex="0" aria-label="Operations tasks"><table><thead><tr><th>Task</th><th>Owner</th><th>Due</th><th>Record</th></tr></thead><tbody id="operationsRows"></tbody></table></div></section>
@@ -69,6 +77,8 @@
 <label>Listing status<select name="listing"><option value="">Research only</option><option value="active">Listed</option><option value="sold">Sold</option><option value="closed">Closed</option></select></label>
 <label>Listed since<input name="listedSince" type="date"></label>
 <label>Current asking price ($)<input name="asking" type="number" min="0" step=".01"></label>
+<label>Marketplace evidence<select name="evidence"><option value="">Unclassified</option><option value="confirmed">Confirmed 30-day sales</option><option value="sampled">Sampled 30-day sales</option><option value="rank">Category sales rank</option><option value="local">Local listing signals</option></select></label>
+<label>Category rank<input name="categoryRank" type="number" min="1" step="1"></label>
 <label>Source URL<input name="source" type="url" pattern="https?://.+" placeholder="https://…"></label><label>Condition or notes<input name="notes" maxlength="180"></label></div>
 <details><summary>Receiving inspection</summary><div class="fields">
 <label>Exact model or part number<input name="model" maxlength="140"></label>
@@ -119,7 +129,7 @@ for (const [marketplace,url] of Object.entries(marketplaces)) {
   link.textContent = marketplace;
   byId('links').append(link);
 }
-const numbers = ['sold','active','price','cost','expenses','target','asking'];
+const numbers = ['sold','active','price','cost','expenses','target','asking','categoryRank'];
 const measures = row => ({
   ratio:row.sold !== null && row.active > 0 ? row.sold / row.active : null,
   profit:[row.price,row.cost,row.expenses].every(value => value !== null) ? row.price-row.cost-row.expenses : null,
@@ -255,7 +265,7 @@ byId('cancel').onclick = () => editor.close();
 byId('remove').onclick = () => { if (confirm('Delete this observation?')) save(records.filter(row => row.id !== editing)); };
 for (const id of ['query','market','sort']) byId(id).addEventListener('input',render);
 byId('export').onclick = () => {
-  const columns = ['product','category','platform','date','sold','active','ratio','price','cost','expenses','target','profit','ceiling','source','notes','sku','listing','listedSince','asking','model','condition','defects','accessories','tested','photos','inspection'];
+  const columns = ['product','category','platform','date','sold','active','ratio','price','cost','expenses','target','profit','ceiling','source','notes','sku','listing','listedSince','asking','model','condition','defects','accessories','tested','photos','inspection','evidence','categoryRank'];
   const escape = value => {
     let cell = String(value ?? '');
     if (typeof value === 'string' && /^\s*[=+\-@]/.test(cell)) cell = "'"+cell;
@@ -296,8 +306,9 @@ const agents = [
   {name:'Sourcing & Margin', task:'Check whether the acquisition cost meets your profit target.', run(row) {
     const {profit,ceiling} = measures(row);
     const complete = profit !== null && ceiling !== null;
+    const rank = sourcingRanks().findIndex(item => productKey(item) === productKey(row) && item.platform === row.platform);
     const verdict = complete ? (profit >= row.target ? 'Meets target' : 'Below target') : 'Needs more pricing or cost data';
-    return {text:[row.product, verdict,
+    return {text:[row.product, verdict, rank >= 0 ? 'Sourcing priority #' + (rank + 1) : 'No current sourcing rank for this marketplace.',
       'Estimated net profit: ' + (profit === null ? 'unknown' : money.format(profit)),
       'Maximum buy at your target: ' + (ceiling === null ? 'unknown' : money.format(ceiling)),
       row.price !== null && row.expenses !== null && row.target !== null && row.price-row.expenses<row.target
@@ -430,13 +441,12 @@ const agents = [
       if (!latest.has(key) || latest.get(key).date <= row.date) latest.set(key,row);
     }
     const rows = [...latest.values()].map(row => ({...row,...measures(row)}));
-    const qualified = rows.filter(row => row.profit !== null && row.target !== null && row.profit >= row.target && row.sold > 0)
-      .sort((a,b) => b.profit-a.profit);
+    const qualified = sourcingRanks();
     return {text:[currentOperations().length + ' tasks in the Operations Queue.',
       rows.length + ' current marketplace observations.',
       rows.filter(row => row.profit === null || row.target === null || row.sold === null).length + ' need sales or cost inputs.',
-      qualified.length ? 'Top candidates by projected profit:' : 'No candidates have both recorded sales and profit at target.',
-      ...qualified.slice(0,5).map(row => row.product+' · '+row.platform+' · '+money.format(row.profit))].join('\n'),links:[['Operations Queue','#operations']]};
+      qualified.length ? 'Top sourcing priorities:' : 'No candidates have both recorded sales and profit at target.',
+      ...qualified.slice(0,5).map((row,index) => (index+1)+'. '+row.product+' · '+row.platform+' · '+money.format(row.profit))].join('\n'),links:[['Operations Queue','#operations'],['Top Sellers','#topSellers']]};
   }}
 ];
 const agentCards = agents.map(agent => {
@@ -806,7 +816,7 @@ for (const name of Object.keys(marketplaces)) {
   const button = document.createElement('button');
   button.type = 'button';
   button.textContent = name;
-  button.onclick = () => { selectedMarketplace = name; renderMarketplace(); };
+  button.onclick = () => { selectedMarketplace = name; byId('rankPlatform').value = name; renderMarketplace(); };
   byId('marketplaceTabs').append(button);
 }
 byId('marketplaceAdd').onclick = () => {
@@ -838,6 +848,7 @@ function marketplaceGroups(platform,observations,orders,cases) {
   };
 }
 function renderMarketplace() {
+  renderRankings();
   const platform = selectedMarketplace;
   const groups = marketplaceGroups(platform,records,finance.orders,supportCases);
   byId('marketplaceTitle').textContent = platform;
@@ -881,6 +892,96 @@ function renderMarketplace() {
     return panel;
   }));
 }
+for (const name of Object.keys(marketplaces)) byId('rankPlatform').add(new Option(name,name));
+for (const id of ['rankPlatform','rankEvidence']) byId(id).addEventListener('change',renderRankings);
+function productKey(row) {
+  return JSON.stringify([row.product,row.category].map(value => value.trim().toLowerCase()));
+}
+function recentBounds() {
+  const now = new Date();
+  const start = new Date(now);
+  start.setDate(now.getDate()-29);
+  return [localDate(start),localDate(now)];
+}
+function recentMarketRows(platform,kind) {
+  const [start,end] = recentBounds();
+  const latest = new Map();
+  for (const row of records) {
+    if ((platform && row.platform !== platform) || row.date < start || row.date > end) continue;
+    if ((row.evidence || 'unclassified') !== kind) continue;
+    const key = JSON.stringify([row.platform,productKey(row),row.condition?.trim().toLowerCase() || '']);
+    if (!latest.has(key) || latest.get(key).date <= row.date) latest.set(key,row);
+  }
+  return [...latest.values()];
+}
+function sourcingRanks(platform = '') {
+  const ranked = recentMarketRows(platform,'confirmed').filter(row => (testMode || row.source) &&
+    row.sold > 0 && row.active != null && row.target != null).map(row => ({...row,...measures(row)}))
+    .filter(row => row.profit !== null && row.profit > 0 && row.profit >= row.target)
+    .map(row => ({...row,score:row.profit * row.sold / (row.sold + row.active)}))
+    .sort((a,b) => b.score-a.score || b.sold-a.sold || b.profit-a.profit || a.product.localeCompare(b.product));
+  const products = new Set();
+  return ranked.filter(row => {
+    const key = productKey(row);
+    if (products.has(key)) return false;
+    products.add(key);
+    return true;
+  });
+}
+function ownSalesRanks(platform) {
+  const [start,end] = recentBounds();
+  const groups = new Map();
+  for (const row of finance.orders) {
+    if ((platform && row.platform !== platform) || row.date < start || row.date > end || fulfillmentState(row) === 'cancelled') continue;
+    const key = productKey(row);
+    const total = groups.get(key) ?? {row,orders:0,refunds:0,revenue:0};
+    total.orders++;
+    if (row.refunds > 0) total.refunds++;
+    total.revenue += row.gross - row.refunds;
+    groups.set(key,total);
+  }
+  return [...groups.values()].sort((a,b) => b.orders-a.orders || b.revenue-a.revenue || a.row.product.localeCompare(b.row.product));
+}
+function renderRankings() {
+  const platform = byId('rankPlatform').value;
+  const kind = byId('rankEvidence').value;
+  const market = recentMarketRows(platform,kind);
+  const sorted = kind === 'rank' ? market.filter(row => row.categoryRank > 0)
+    .sort((a,b) => a.platform.localeCompare(b.platform) || a.category.localeCompare(b.category) || a.categoryRank-b.categoryRank)
+    : ['confirmed','sampled'].includes(kind) ? market.filter(row => row.sold != null).sort((a,b) => b.sold-a.sold)
+    : market.sort((a,b) => b.date.localeCompare(a.date));
+  const panels = [
+    ['marketLeaderboard','marketRankEmpty',sorted.map(row => ({row,label:row.product+' · '+row.platform+' · '+row.category+' · '+
+      (kind === 'rank' ? 'category rank #'+row.categoryRank : ['confirmed','sampled'].includes(kind) ? row.sold+' sales / 30 days' : 'observed signal')+
+      ' · '+row.date,open:openEditor,source:row.source})), 'No recent observations for this evidence type. Add a source and observation in the watchlist.'],
+    ['ownLeaderboard','ownRankEmpty',ownSalesRanks(platform).map(({row,orders,refunds,revenue}) => ({row,
+      label:row.product+' · '+orders+' orders · '+refunds+' refunded · '+dollars(revenue)+' after recorded refunds',
+      open:editOrder})), 'No non-cancelled orders recorded in the last 30 days.'],
+    ['buyLeaderboard','buyRankEmpty',sourcingRanks(platform).map(row => ({row,label:row.product+' · '+row.platform+' · '+
+      money.format(row.profit)+' estimated profit · '+money.format(row.ceiling)+' max buy',open:openEditor})),
+      'No candidates yet. Record recent confirmed sales, a source, active listings, cost, expenses, and a profit target.']
+  ];
+  for (const [list,empty,entries,message] of panels) {
+    byId(empty).textContent = entries.length ? '' : message;
+    byId(list).replaceChildren(...entries.map(({row,label,open,source}) => {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.onclick = () => open(row);
+      item.append(button);
+      if (source && /^https?:\/\//i.test(source)) {
+        const link = document.createElement('a');
+        link.href = source;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Source';
+        item.append(' ',link);
+      }
+      return item;
+    }));
+  }
+}
 byId('loadDemo').onclick = () => {
   if (!testMode) return;
   const scenario = byId('scenario').value;
@@ -896,7 +997,7 @@ byId('loadDemo').onclick = () => {
   const product = '[Mock] ' + sample.product;
   const orderKey = JSON.stringify(['eBay',sample.order]);
   const base = {sku,product,category:'Tools',date,listedSince:date,sold:24,active:18,price:60,
-    cost:20,expenses:15,target:25,asking:65,source:'',notes:'Simulated inventory and sale.',
+    cost:20,expenses:15,target:25,asking:65,evidence:'confirmed',source:'',notes:'Simulated inventory and sale.',
     model:sample.model,condition:'Used, working',defects:'Light scuffs',accessories:'Battery and charger',
     tested:'Tool and charger tested',photos:'yes',inspection:'pass'};
   const addMissing = (current,samples,match) => [...current,...samples.filter(entry => !current.some(row => match(row,entry)))];
