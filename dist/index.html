@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SWK Outsalers | Demand Dashboard</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
-.agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}</style>
+.agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}</style>
 <header>SWK Outsalers</header><main>
 <div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#agents">Agents</a><button class="primary" id="add">+ Add product</button></div></div>
 <p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
@@ -27,7 +27,21 @@
 <label>Order<select name="key" required></select></label><label>Payment or adjustment reference<input name="ref" required maxlength="100"></label>
 <label>Date received<input name="date" type="date" required></label><label>Net amount ($)<input name="amount" type="number" step=".01" required></label>
 </div><div class="actions"><button class="primary">Save transaction</button></div></form></details>
-<p id="financeStatus" role="status"></p><div class="scroll" tabindex="0" aria-label="Reconciliation table"><table><thead><tr><th>Order</th><th>Expected</th><th>Received</th><th>Balance</th><th>Profit after costs</th><th>Status</th></tr></thead><tbody id="financeRows"></tbody></table></div></section></main>
+<p id="financeStatus" role="status"></p><div class="scroll" tabindex="0" aria-label="Reconciliation table"><table><thead><tr><th>Order</th><th>Expected</th><th>Received</th><th>Balance</th><th>Profit after costs</th><th>Status</th></tr></thead><tbody id="financeRows"></tbody></table></div></section><section class="agents" id="support"><h2>Support Queue</h2>
+<p>Track buyer questions, order issues, and returns. Enter the marketplace response deadline when one applies.</p>
+<details id="supportEditor"><summary>Add or edit a support case</summary><form id="supportForm"><div class="fields">
+<label>Marketplace<select name="platform"></select></label>
+<label>Order ID<input name="order" maxlength="100" placeholder="Optional before a sale"></label>
+<label>Product<input name="product" required maxlength="140"></label>
+<label>Issue<select name="type"><option value="question">Product question</option><option value="shipping">Shipping or pickup</option><option value="damage">Damage or wrong item</option><option value="return">Return or refund</option><option value="dispute">Dispute</option></select></label>
+<label>Status<select name="state"><option value="open">Open</option><option value="waiting">Waiting on buyer or marketplace</option><option value="returning">Return in transit</option><option value="resolved">Resolved</option></select></label>
+<label>Response deadline<input name="deadline" type="date"></label>
+<label>Return tracking<input name="tracking" maxlength="100"></label>
+<label>Confirmed marketplace refund ($)<input name="refund" type="number" min="0" step=".01"></label>
+<label>Buyer message<textarea name="message" required maxlength="2000" rows="4"></textarea></label>
+<label>Verified details to use in reply<textarea name="facts" maxlength="1000" rows="4" placeholder="Condition, compatibility, shipping details…"></textarea></label>
+</div><div class="actions"><button class="primary">Save case</button><button id="newSupport" type="button">Start new case</button></div></form></details>
+<p id="supportStatus" role="status"></p><div class="scroll" tabindex="0" aria-label="Support cases"><table><thead><tr><th>Case</th><th>Order</th><th>Status</th><th>Deadline</th><th>Return tracking</th><th>Refund</th></tr></thead><tbody id="supportRows"></tbody></table></div></section></main>
 <dialog id="editor"><form id="entry"><h2 id="formTitle">Add product</h2><div class="fields">
 <label>Product or model<input name="product" required maxlength="140"></label><label>Category<input name="category" required maxlength="80" placeholder="Tools, games, appliances…"></label>
 <label>Marketplace<select name="platform" required></select></label><label>Observation date<input name="date" type="date" required></label>
@@ -332,7 +346,24 @@ const agents = [
       ...totals
     ].filter(Boolean).join('\n'),links:[['Orders & payouts','#finance']]};
   }},
-  {name:'Operations Lead' , task:'Review the whole watchlist and surface buying decisions.', whole:true, run() {
+  {name:'Customer Service & Returns', task:'Draft a buyer reply and review deadlines for open support cases.', options:() => supportCases.map(row => new Option(row.product+' · '+row.platform,row.id)), run(row) {
+    const cases = supportCases.filter(item => item.state !== 'resolved');
+    const today = localDate(new Date());
+    const overdue = cases.filter(item => item.deadline && item.deadline < today);
+    const todayCases = cases.filter(item => item.deadline === today);
+    const [reply,action] = supportReply(row);
+    return {text:[
+      row.product + ' · ' + row.platform + (row.order ? ' · Order ' + row.order : ''),
+      'Draft reply',
+      reply,
+      'Next action',
+      action,
+      row.refund !== null ? 'Confirmed refund for Finance review: ' + dollars(row.refund) : '',
+      overdue.length + ' overdue · ' + todayCases.length + ' due today',
+      ...[...overdue,...todayCases].map(item => item.deadline + ' · ' + item.product + ' · ' + item.platform)
+    ].filter(Boolean).join('\n'),links:[['Support Queue','#support'],...(row.refund !== null ? [['Orders & payouts','#finance']] : [])]};
+  }},
+  {name:'Operations Lead'  , task:'Review the whole watchlist and surface buying decisions.', whole:true, run() {
     const latest = new Map();
     for (const row of records) {
       const key = JSON.stringify([row.platform,row.category.trim().toLowerCase(),row.product.trim().toLowerCase()]);
@@ -358,7 +389,7 @@ const agentCards = agents.map(agent => {
   let select;
   if (!agent.whole) {
     const label = document.createElement('label');
-    label.textContent = 'Observation';
+    label.textContent = agent.options ? 'Support case' : 'Observation';
     select = document.createElement('select');
     label.append(select);
     card.append(label);
@@ -373,7 +404,8 @@ const agentCards = agents.map(agent => {
   card.append(run,result);
   byId('agentgrid').append(card);
   run.onclick = () => {
-    const row = select && records.find(record => record.id === select.value);
+    const source = agent.options ? supportCases : records;
+    const row = select && source.find(record => record.id === select.value);
     if (select && !row) return;
     const output = agent.run(row);
     const next = [{agent:agent.name,time:new Date().toISOString(),...output},...activity].slice(0,50);
@@ -385,14 +417,14 @@ const agentCards = agents.map(agent => {
   return {agent,select,run,result};
 });
 function refreshAgentOptions() {
-  for (const {select,run} of agentCards) {
+  for (const {agent,select,run} of agentCards) {
     if (!select) continue;
     const selected = select.value;
-    select.replaceChildren(...(records.length ? records.map(row=>new Option(row.product+' · '+row.platform+' · '+row.date,row.id))
-      : [new Option('Add a product first','')]));
-    if (records.some(row=>row.id===selected)) select.value = selected;
-    run.disabled = !records.length;
-    select.disabled = !records.length;
+    const options = agent.options ? agent.options() : records.map(row=>new Option(row.product+' · '+row.platform+' · '+row.date,row.id));
+    select.replaceChildren(...(options.length ? options : [new Option(agent.options ? 'Add a support case first' : 'Add a product first','')]));
+    if (options.some(option=>option.value===selected)) select.value = selected;
+    run.disabled = !options.length;
+    select.disabled = !options.length;
   }
 }
 function renderActivity() {
@@ -513,7 +545,71 @@ payoutForm.onsubmit = event => {
     payoutForm.elements.amount.value = '';
   }
 };
+const supportKey = 'resale-support-v1';
+let supportCases = [];
+let editingCase = null;
+const supportStatus = message => { byId('supportStatus').textContent = message; };
+try { supportCases = JSON.parse(localStorage.getItem(supportKey) || '[]'); }
+catch { supportStatus('Saved support cases could not be loaded.'); }
+const supportForm = byId('supportForm');
+for (const platform of Object.keys(marketplaces)) supportForm.elements.platform.add(new Option(platform,platform));
+function supportReply(row) {
+  const templates = {
+    question:['Thanks for asking about ' + row.product + '.', 'Check the listing and verify the specific details the buyer asked about.'],
+    shipping:['Thanks for reaching out about ' + row.product + '. I’ll check the shipping or pickup details.', 'Verify tracking or pickup availability before sharing a time or location.'],
+    damage:['Thanks for letting me know. Please share photos of the item and packaging through the marketplace so I can review the issue.', 'Check the order, photos, and marketplace claim deadline.'],
+    return:['Thanks for reaching out. I’ll review your return request and follow up through the marketplace.', 'Verify return eligibility, response deadline, and tracking before making a refund decision.'],
+    dispute:['Thanks for letting me know. I’ll review the order details and respond through the marketplace.', 'Gather order evidence and review the dispute deadline in the marketplace.']
+  };
+  const [reply,action] = templates[row.type];
+  return [reply + (row.facts ? '\n' + row.facts : ''), row.state === 'resolved' ? 'Case resolved. Review before reopening.' : action];
+}
+function renderSupport() {
+  const body = byId('supportRows');
+  body.replaceChildren();
+  const labels = {open:'Open',waiting:'Waiting',returning:'Return in transit',resolved:'Resolved'};
+  for (const row of supportCases) {
+    const tr = body.insertRow();
+    const edit = document.createElement('button');
+    edit.textContent = row.product + ' · ' + row.platform;
+    edit.onclick = () => {
+      editingCase = row.id;
+      for (const field of supportForm.querySelectorAll('[name]')) {
+        field.value = field.name === 'refund' && row.refund !== null ? (row.refund/100).toFixed(2) : row[field.name] ?? '';
+      }
+      byId('supportEditor').open = true;
+      supportForm.elements.product.focus();
+    };
+    tr.insertCell().append(edit);
+    const overdue = row.state !== 'resolved' && row.deadline && row.deadline < localDate(new Date());
+    for (const value of [row.order,labels[row.state],row.deadline && row.deadline + (overdue ? ' · Overdue' : ''),
+      row.tracking,row.refund === null ? '' : dollars(row.refund)]) tr.insertCell().textContent = value || '—';
+  }
+  refreshAgentOptions();
+}
+byId('newSupport').onclick = () => {
+  editingCase = null;
+  supportForm.reset();
+  supportStatus('');
+};
+supportForm.onsubmit = event => {
+  event.preventDefault();
+  const row = Object.fromEntries(new FormData(supportForm));
+  for (const field of ['order','product','message','facts','tracking']) row[field] = row[field].trim();
+  if (!row.product || !row.message) return supportStatus('Enter the product and buyer message.');
+  row.refund = row.refund === '' ? null : cents(row.refund);
+  row.id = editingCase ?? (globalThis.crypto?.randomUUID?.() || Date.now()+'-'+Math.random());
+  const next = [row,...supportCases.filter(item => item.id !== row.id)];
+  try { localStorage.setItem(supportKey,JSON.stringify(next)); }
+  catch { supportStatus('This browser could not save the support case.'); return; }
+  supportCases = next;
+  editingCase = null;
+  supportForm.reset();
+  renderSupport();
+  supportStatus('Case saved. Run Customer Service & Returns to review it.');
+};
 render();
 renderActivity();
 renderFinance();
+renderSupport();
 </script></html>
