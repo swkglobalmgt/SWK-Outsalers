@@ -48,8 +48,8 @@ body>header{padding:10px 14px}.brand-line{display:none}#menuToggle{display:inlin
 main{padding:16px}.workspace-heading{gap:9px}
 }
 </style>
-<header><span class="brand-symbol" aria-hidden="true">SWK</span><strong>SWK Outsellers</strong><span class="brand-line">Look What We Found.</span><button id="menuToggle" type="button" aria-expanded="false" aria-controls="workspaceNav">Menu</button></header>
-<div id="workspaceShell"><nav id="workspaceNav" aria-label="Dashboard workspaces"><div><p>Workspace</p><a href="#overviewPage">Overview</a><a href="#operations">Operations</a><a href="#agents">Agents</a></div><div><p>Inventory</p><a href="#watchlist">Watchlist</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#vendors">Vendors</a><a href="#topSellers">Top Sellers</a></div><div><p>Sales</p><a href="#marketplaces">Marketplaces</a><a href="#ebayCsv">Order Imports</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a href="#finance">Finance</a></div><div><p>Customers & marketing</p><a href="#customers">Customers</a><a href="#support">Support Queue</a><a href="#foundDrops">Found Drops</a><a href="#social">Social</a><a href="#emailCampaigns">Email Campaigns</a></div><div><p>Settings</p><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#testControls" id="testNav" hidden>Test scenarios</a></div></nav><main>
+<header><span class="brand-symbol" aria-hidden="true">SWK</span><strong id="storeName">SWK Outsellers</strong><span class="brand-line" id="storeTagline">Look What We Found.</span><button id="menuToggle" type="button" aria-expanded="false" aria-controls="workspaceNav">Menu</button></header>
+<div id="workspaceShell"><nav id="workspaceNav" aria-label="Dashboard workspaces"><div><p>Workspace</p><a href="#overviewPage">Overview</a><a href="#operations">Operations</a><a href="#agents">Agents</a></div><div><p>Inventory</p><a href="#watchlist">Watchlist</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#vendors">Vendors</a><a href="#topSellers">Top Sellers</a></div><div><p>Sales</p><a href="#marketplaces">Marketplaces</a><a href="#ebayCsv">Order Imports</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a href="#finance">Finance</a></div><div><p>Customers & marketing</p><a href="#customers">Customers</a><a href="#support">Support Queue</a><a href="#foundDrops">Found Drops</a><a href="#social">Social</a><a href="#emailCampaigns">Email Campaigns</a></div><div><p>Settings</p><a href="#storeSettings">Store settings</a><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#testControls" id="testNav" hidden>Test scenarios</a></div></nav><main>
 <div class="top workspace-heading"><h1 id="pageTitle" tabindex="-1">Overview</h1><div class="tools"><span id="workspaceMode"></span><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p id="notice" role="alert" hidden></p>
 <section id="overviewPage"><div class="overview-hero"><h2>Run your resale operation</h2><p id="overviewSummary"></p><div class="tools"><a href="#operations">Open Operations</a><a href="#buying">Review buying queue</a><a href="#localSales">Houston pickups</a></div></div>
@@ -126,7 +126,7 @@ main{padding:16px}.workspace-heading{gap:9px}
 <div class="agentgrid">
 <article class="card"><h3>Marketplace demand</h3><p>Recorded market research, separate from your orders. Rankings use one evidence type at a time.</p>
 <label>Evidence <select id="rankEvidence"><option value="confirmed">Confirmed 30-day sales</option><option value="sampled">Sampled 30-day sales</option><option value="rank">Category sales rank</option><option value="local">Local listing signals</option><option value="unclassified">Unclassified observations</option></select></label><ol id="marketLeaderboard"></ol><p id="marketRankEmpty"></p></article>
-<article class="card"><h3>SWK Outsellers sales</h3><p>Products by recorded non-cancelled orders in the last 30 days. Counts are orders. Refunded orders are labeled.</p><ol id="ownLeaderboard"></ol><p id="ownRankEmpty"></p></article>
+<article class="card"><h3 id="storeSalesTitle">SWK Outsellers sales</h3><p>Products by recorded non-cancelled orders in the last 30 days. Counts are orders. Refunded orders are labeled.</p><ol id="ownLeaderboard"></ol><p id="ownRankEmpty"></p></article>
 <article class="card"><h3>Sourcing priority</h3><p>Ranks candidates with recent confirmed sales and profit at or above target by estimated profit × sales ÷ (sales + active listings). Check availability and condition before buying.</p><ol id="buyLeaderboard"></ol><p id="buyRankEmpty"></p></article>
 </div></section>
 <section class="agents" id="operations"><h2>Operations Queue</h2><section id="sharedTasks" hidden><h3>Shared handoffs</h3><p>Tasks are created from shared inventory and orders. Correct the source record to resolve a task.</p><button type="button" id="refreshTasks">Refresh shared tasks</button><p id="taskStatus" role="status"></p><div class="agentgrid" id="taskCards"></div></section>
@@ -219,7 +219,15 @@ main{padding:16px}.workspace-heading{gap:9px}
 <div class="actions"><button class="primary">Save campaign</button><button id="resetCampaign" type="button">New campaign</button></div></form>
 <p id="campaignAudience" role="status"></p><p id="campaignStatus" role="status"></p>
 <article id="campaignPreview" class="card" hidden><h3 id="campaignPreviewSubject"></h3><p id="campaignPreviewBody" class="agentresult"></p></article>
-<div class="scroll" tabindex="0" aria-label="Saved email campaigns"><table><thead><tr><th>Campaign</th><th>Audience</th><th>Status</th><th>Approved by</th><th>Planned send</th></tr></thead><tbody id="campaignRows"></tbody></table></div></section></main></div>
+<div class="scroll" tabindex="0" aria-label="Saved email campaigns"><table><thead><tr><th>Campaign</th><th>Audience</th><th>Status</th><th>Approved by</th><th>Planned send</th></tr></thead><tbody id="campaignRows"></tbody></table></div></section><section id="storeSettings"><h2>Store branding</h2>
+<p>Preview how the same dashboard looks under your store’s brand. Branding preferences are saved in this browser.</p>
+<form id="brandForm"><div class="fields">
+<label>Store name<input name="name" required maxlength="80"></label>
+<label>Short mark<input name="mark" required maxlength="4"></label>
+<label>Tagline<input name="tagline" maxlength="100"></label>
+<label>Accent color<input name="accent" type="color" required></label>
+</div><div class="actions"><button class="primary">Save branding</button><button id="brandReset" type="button">Reset branding</button></div></form>
+<p id="brandStatus" role="status"></p><a id="mockBrandLink">Open alternate mock store</a></section></main></div>
 <dialog id="editor"><form id="entry"><h2 id="formTitle">Add product</h2><div class="fields">
 <label>Product or model<input name="product" required maxlength="140"></label><label>Category<input name="category" list="categoryOptions" required maxlength="80" placeholder="Tools, games, appliances…"></label>
 <label>Marketplace<select name="platform" required></select></label><label>Observation date<input name="date" type="date" required></label>
@@ -268,13 +276,14 @@ const fields = form.elements;
 const editor = byId('editor');
 const modeUrl = new URL(location.href);
 const testMode = modeUrl.searchParams.get('mode') === 'test';
+const alternateMock = testMode && modeUrl.searchParams.get('store') === 'mock';
 modeUrl.hash = '';
-if (testMode) modeUrl.searchParams.delete('mode');
+if (testMode) { modeUrl.searchParams.delete('mode'); modeUrl.searchParams.delete('store'); }
 else modeUrl.searchParams.set('mode','test');
 byId('modeSwitch').href = modeUrl.href;
 byId('modeSwitch').textContent = testMode ? 'Back to business records' : 'Test Mode';
 byId('testControls').hidden = !testMode;
-const storageKey = name => testMode ? name + '-test' : name;
+const storageKey = name => alternateMock ? name + '-test-mock-store' : testMode ? name + '-test' : name;
 const isLegacyMock = row => ['mock-swk-ebay','mock-swk-mercari','mock-swk-support'].includes(row.id) ||
   row.key === JSON.stringify(['eBay','MOCK-1001']);
 const key = storageKey('resale-observations-v1');
@@ -560,7 +569,7 @@ const agents = [
       'Houston pickup by appointment. Message for availability and loading details.' :
       'Find it on ' + row.platform + '. Check the listing for shipping details.';
     return {text:[
-      'SWK Outsellers | Look What We Found.',
+      [byId('storeName').textContent,byId('storeTagline').textContent].filter(Boolean).join(' | '),
       'Find of the Drop',
       [stamp,product+price,...description].join(' · '),
       'Social caption',
@@ -2401,6 +2410,47 @@ campaignForm.onsubmit = event => {
   campaignStatus(row.stage === 'Draft' ? 'Draft saved. Review before scheduling.' : row.stage+' campaign saved.');
 };
 renderCampaigns();
+const brandKey = storageKey('resale-store-brand-v1');
+const defaultBrand = alternateMock ? {name:'Harbor Supply',mark:'HS',tagline:'Good gear, ready to go.',accent:'#315a86'} :
+  {name:'SWK Outsellers',mark:'SWK',tagline:'Look What We Found.',accent:'#09694f'};
+const brandForm = byId('brandForm');
+function applyBrand(brand) {
+  byId('storeName').textContent = brand.name;
+  byId('storeSalesTitle').textContent = brand.name + ' sales';
+  byId('storeTagline').textContent = brand.tagline;
+  document.querySelector('.brand-symbol').textContent = brand.mark;
+  document.title = brand.name + ' | Operations Dashboard';
+  document.documentElement.style.setProperty('--accent',brand.accent);
+  for (const [name,value] of Object.entries(brand)) brandForm.elements[name].value = value;
+}
+function validBrand(brand) {
+  return brand && typeof brand.name === 'string' && brand.name.trim() && brand.name.length <= 80 &&
+    typeof brand.mark === 'string' && brand.mark.trim() && brand.mark.length <= 4 &&
+    typeof brand.tagline === 'string' && brand.tagline.length <= 100 && /^#[0-9a-f]{6}$/i.test(brand.accent);
+}
+let savedBrand;
+try { savedBrand = JSON.parse(localStorage.getItem(brandKey)); } catch {}
+applyBrand(validBrand(savedBrand) ? savedBrand : defaultBrand);
+function saveBrand(brand) {
+  const status = byId('brandStatus');
+  if (!validBrand(brand)) { status.textContent = 'Enter a store name, short mark, and valid accent color.'; return; }
+  try { localStorage.setItem(brandKey,JSON.stringify(brand)); }
+  catch { status.textContent = 'Branding could not be saved in this browser.'; return; }
+  applyBrand(brand);
+  status.textContent = 'Branding saved.';
+}
+brandForm.onsubmit = event => {
+  event.preventDefault();
+  saveBrand(Object.fromEntries([...new FormData(brandForm)].map(([name,value]) => [name,value.trim()])));
+};
+byId('brandReset').onclick = () => saveBrand(defaultBrand);
+const alternateUrl = new URL(location.href);
+alternateUrl.searchParams.set('mode','test');
+if (alternateMock) alternateUrl.searchParams.delete('store');
+else alternateUrl.searchParams.set('store','mock');
+alternateUrl.hash = 'storeSettings';
+byId('mockBrandLink').href = alternateUrl.href;
+if (alternateMock) byId('mockBrandLink').textContent = 'Back to SWK test store';
 const nav = byId('workspaceNav');
 const menu = byId('menuToggle');
 const pageTitle = byId('pageTitle');
