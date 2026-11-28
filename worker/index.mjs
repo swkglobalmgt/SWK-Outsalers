@@ -1,9 +1,9 @@
 import { dashboard } from './dashboard.js';
 
-const sections = ['inventory','finance','support','activity'];
+const sections = ['inventory','finance','support','activity','categories'];
 const permissions = {
   owner: sections,
-  inventory: ['inventory'],
+  inventory: ['inventory','categories'],
   finance: ['finance'],
   support: ['support']
 };

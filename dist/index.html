@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
 .agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}</style>
 <header>SWK Outsalers</header><main>
-<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#marketplaces">Marketplaces</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
+<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#products">Products</a><a href="#marketplaces">Marketplaces</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
 <section id="testControls" hidden><h2>Test Mode</h2><p>Records here are simulated and stored separately from your business records.</p>
 <div class="tools"><label>Scenario <select id="scenario"><option value="cross">Cross-listed eBay sale</option><option value="cancel">Buyer cancellation</option><option value="return">Buyer return</option><option value="partial">Partial marketplace payout</option></select></label><button id="loadDemo" type="button">Load scenario</button></div><p id="scenarioStatus" role="status"></p></section>
@@ -14,12 +14,25 @@
 <section><h2>Product watchlist</h2><div class="tools"><input id="query" type="search" placeholder="Search products or categories" aria-label="Search products or categories"><select id="market" aria-label="Filter by marketplace"><option value="">All marketplaces</option></select><select id="sort" aria-label="Sort records"><option value="date">Latest observation</option><option value="sold">Most 30-day sales</option><option value="ratio">Highest sales per active listing</option><option value="profit">Highest net profit</option></select><button id="export">Export CSV</button></div><div class="scroll" tabindex="0" aria-label="Watchlist table"><table><thead><tr><th>Product</th><th>Marketplace</th><th>Observed</th><th>Sold / 30d</th><th>Active</th><th>Sales / active</th><th>Sold price</th><th>Net profit</th><th>Max buy</th><th>Source</th><th>Record</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty"></p></section>
 <details><summary>Marketplace research links</summary><div class="links" id="links"></div><p>Use comparable listings with the same model, condition, and included accessories. Leave counts blank when the marketplace uses a different measure or keeps counts private.</p></details>
 <details><summary>How the dashboard calculates profit and demand</summary><p>Net profit is the typical sale price minus acquisition cost, fees, seller-paid shipping, and other costs you enter. Max buy subtracts your target profit instead of acquisition cost. Sales per active listing divides observed 30-day sales by the current active count. It can exceed 1 and is unavailable when the active count is zero or unknown. Each row is a dated observation.</p></details>
+<section class="agents" id="products"><h2>Products</h2><h3>Categories</h3>
+<p>Use the same category across listings and linked orders. Existing category names are available automatically.</p>
+<details><summary>Add a category or subcategory</summary><form id="categoryForm"><div class="fields">
+<label>Category name<input name="name" required maxlength="80"></label>
+<label>Parent category<select name="parent"><option value="">None</option></select></label>
+</div><div class="actions"><button class="primary">Save category</button></div></form></details>
+<details><summary>Map a marketplace category</summary><form id="mappingForm"><div class="fields">
+<label>Product category<select name="category" required></select></label>
+<label>Marketplace<select name="platform"></select></label>
+<label>Marketplace category name or ID<input name="mapping" maxlength="160" required></label>
+</div><div class="actions"><button class="primary">Save mapping</button></div></form></details>
+<p role="status" id="categoryStatus"></p><div class="scroll" tabindex="0" aria-label="Product categories"><table><thead><tr><th>Category</th><th>Marketplace mappings</th></tr></thead><tbody id="categoryRows"></tbody></table></div>
+<datalist id="categoryOptions"></datalist></section>
 <section class="agents" id="marketplaces"><h2>Marketplaces</h2>
 <div class="tools" id="marketplaceTabs" role="group" aria-label="Choose marketplace"></div>
 <h3 id="marketplaceTitle"></h3><div class="tools"><a id="marketplaceResearch" target="_blank" rel="noopener noreferrer">Open marketplace research</a><button id="marketplaceAdd" type="button">Add observation</button><button id="marketplaceOrder" type="button">Add order</button><button id="marketplaceCase" type="button">Add buyer case</button></div>
 <div class="agentgrid" id="marketplacePanels"></div>
 </section><section class="agents" id="topSellers"><h2>Top Sellers</h2>
-<div class="tools"><label>Marketplace <select id="rankPlatform"><option value="">All marketplaces</option></select></label></div>
+<div class="tools"><label>Marketplace <select id="rankPlatform"><option value="">All marketplaces</option></select></label><label>Category <select id="rankCategory"><option value="">All categories</option></select></label></div>
 <div class="agentgrid">
 <article class="card"><h3>Marketplace demand</h3><p>Recorded market research, separate from your orders. Rankings use one evidence type at a time.</p>
 <label>Evidence <select id="rankEvidence"><option value="confirmed">Confirmed 30-day sales</option><option value="sampled">Sampled 30-day sales</option><option value="rank">Category sales rank</option><option value="local">Local listing signals</option><option value="unclassified">Unclassified observations</option></select></label><ol id="marketLeaderboard"></ol><p id="marketRankEmpty"></p></article>
@@ -37,7 +50,7 @@
 <p>Record each sale once per marketplace and order ID. Enter actual payouts as they arrive, including negative adjustments. Use seller proceeds before fees and exclude buyer taxes. Enter all seller-paid shipping and fees, including amounts withheld by the marketplace.</p>
 <details><summary>Add or update an order</summary><form id="orderForm"><div class="fields">
 <label>Marketplace<select name="platform"></select></label><label>Order ID<input name="order" required maxlength="100"></label>
-<label>Product<input name="product" required maxlength="140"></label><label>Category<input name="category" required maxlength="80"></label>
+<label>Product<input name="product" required maxlength="140"></label><label>Category<input name="category" list="categoryOptions" required maxlength="80"></label>
 <label>Inventory ID<input name="sku" maxlength="80" placeholder="Link sale to a marketplace listing"></label>
 <label>Sale date<input name="date" type="date" required></label>
 <label>Gross proceeds ($)<input name="gross" type="number" min="0" step=".01" required></label>
@@ -71,7 +84,7 @@
 </div><div class="actions"><button class="primary">Save case</button><button id="newSupport" type="button">Start new case</button></div></form></details>
 <p id="supportStatus" role="status"></p><div class="scroll" tabindex="0" aria-label="Support cases"><table><thead><tr><th>Case</th><th>Order</th><th>Status</th><th>Deadline</th><th>Return tracking</th><th>Refund</th></tr></thead><tbody id="supportRows"></tbody></table></div></section></main>
 <dialog id="editor"><form id="entry"><h2 id="formTitle">Add product</h2><div class="fields">
-<label>Product or model<input name="product" required maxlength="140"></label><label>Category<input name="category" required maxlength="80" placeholder="Tools, games, appliances…"></label>
+<label>Product or model<input name="product" required maxlength="140"></label><label>Category<input name="category" list="categoryOptions" required maxlength="80" placeholder="Tools, games, appliances…"></label>
 <label>Marketplace<select name="platform" required></select></label><label>Observation date<input name="date" type="date" required></label>
 <label>Units sold in 30 days<input name="sold" type="number" min="0" step="1"></label><label>Active listings<input name="active" type="number" min="0" step="1"></label>
 <label>Typical sold price ($)<input name="price" type="number" min="0" step=".01"></label><label>Acquisition cost ($)<input name="cost" type="number" min="0" step=".01"></label>
@@ -627,6 +640,7 @@ orderForm.onsubmit = event => {
   event.preventDefault();
   const row = Object.fromEntries(new FormData(orderForm));
   for (const field of ['order','product','category','sku','outboundTracking']) row[field] = row[field].trim();
+  row.category = linkedCategory(row.sku,row.platform) || row.category;
   if (!row.order || !row.product || !row.category) return financeStatus('Enter an order ID, product, and category.');
   row.key = JSON.stringify([row.platform,row.order]);
   for (const field of ['gross','cost','fees','withheld','shipping','refunds','target']) {
@@ -851,6 +865,7 @@ function marketplaceGroups(platform,observations,orders,cases) {
   };
 }
 function renderMarketplace() {
+  renderCategories();
   renderRankings();
   const platform = selectedMarketplace;
   const groups = marketplaceGroups(platform,records,finance.orders,supportCases);
@@ -861,9 +876,10 @@ function renderMarketplace() {
     button.setAttribute('aria-pressed',String(active));
     button.classList.toggle('primary',active);
   }
+  const mappings = new Map(categories.map(row => [categoryName(row.name),row.mappings?.[platform]]));
   const panels = [
     ['Research',groups.research,openEditor,row => row.product + ' · ' + row.date],
-    ['Listings',groups.listings,openEditor,row => row.product + ' · ' + {active:'Listed',sold:'Sold',closed:'Closed'}[row.listing]],
+    ['Listings',groups.listings,openEditor,row => [row.product,{active:'Listed',sold:'Sold',closed:'Closed'}[row.listing],mappings.get(categoryName(row.category))].filter(Boolean).join(' · ')],
     ['Orders',groups.orders,editOrder,row => row.order + ' · ' + row.product + ' · ' + fulfillmentLabels[fulfillmentState(row)]],
     ['Payouts',groups.payouts,row => {
       payoutForm.elements.key.value = row.key;
@@ -896,7 +912,7 @@ function renderMarketplace() {
   }));
 }
 for (const name of Object.keys(marketplaces)) byId('rankPlatform').add(new Option(name,name));
-for (const id of ['rankPlatform','rankEvidence']) byId(id).addEventListener('change',renderRankings);
+for (const id of ['rankPlatform','rankEvidence','rankCategory']) byId(id).addEventListener('change',renderRankings);
 function productKey(row) {
   return JSON.stringify([row.product,row.category].map(value => value.trim().toLowerCase()));
 }
@@ -906,19 +922,19 @@ function recentBounds() {
   start.setDate(now.getDate()-29);
   return [localDate(start),localDate(now)];
 }
-function recentMarketRows(platform,kind) {
+function recentMarketRows(platform,kind,category = '') {
   const [start,end] = recentBounds();
   const latest = new Map();
   for (const row of records) {
     if ((platform && row.platform !== platform) || row.date < start || row.date > end) continue;
-    if ((row.evidence || 'unclassified') !== kind) continue;
+    if ((row.evidence || 'unclassified') !== kind || !matchesCategory(row.category,category)) continue;
     const key = JSON.stringify([row.platform,productKey(row),row.condition?.trim().toLowerCase() || '']);
     if (!latest.has(key) || latest.get(key).date <= row.date) latest.set(key,row);
   }
   return [...latest.values()];
 }
-function sourcingRanks(platform = '') {
-  const ranked = recentMarketRows(platform,'confirmed').filter(row => (testMode || row.source) &&
+function sourcingRanks(platform = '',category = '') {
+  const ranked = recentMarketRows(platform,'confirmed',category).filter(row => (testMode || row.source) &&
     row.sold > 0 && row.active != null && row.target != null).map(row => ({...row,...measures(row)}))
     .filter(row => row.profit !== null && row.profit > 0 && row.profit >= row.target)
     .map(row => ({...row,score:row.profit * row.sold / (row.sold + row.active)}))
@@ -931,11 +947,12 @@ function sourcingRanks(platform = '') {
     return true;
   });
 }
-function ownSalesRanks(platform) {
+function ownSalesRanks(platform,category = '') {
   const [start,end] = recentBounds();
   const groups = new Map();
   for (const row of finance.orders) {
     if ((platform && row.platform !== platform) || row.date < start || row.date > end || fulfillmentState(row) === 'cancelled') continue;
+    if (!matchesCategory(row.category,category)) continue;
     const key = productKey(row);
     const total = groups.get(key) ?? {row,orders:0,refunds:0,revenue:0};
     total.orders++;
@@ -948,7 +965,8 @@ function ownSalesRanks(platform) {
 function renderRankings() {
   const platform = byId('rankPlatform').value;
   const kind = byId('rankEvidence').value;
-  const market = recentMarketRows(platform,kind);
+  const category = byId('rankCategory').value;
+  const market = recentMarketRows(platform,kind,category);
   const sorted = kind === 'rank' ? market.filter(row => row.categoryRank > 0)
     .sort((a,b) => a.platform.localeCompare(b.platform) || a.category.localeCompare(b.category) || a.categoryRank-b.categoryRank)
     : ['confirmed','sampled'].includes(kind) ? market.filter(row => row.sold != null).sort((a,b) => b.sold-a.sold)
@@ -957,10 +975,10 @@ function renderRankings() {
     ['marketLeaderboard','marketRankEmpty',sorted.map(row => ({row,label:row.product+' · '+row.platform+' · '+row.category+' · '+
       (kind === 'rank' ? 'category rank #'+row.categoryRank : ['confirmed','sampled'].includes(kind) ? row.sold+' sales / 30 days' : 'observed signal')+
       ' · '+row.date,open:openEditor,source:row.source})), 'No recent observations for this evidence type. Add a source and observation in the watchlist.'],
-    ['ownLeaderboard','ownRankEmpty',ownSalesRanks(platform).map(({row,orders,refunds,revenue}) => ({row,
+    ['ownLeaderboard','ownRankEmpty',ownSalesRanks(platform,category).map(({row,orders,refunds,revenue}) => ({row,
       label:row.product+' · '+orders+' orders · '+refunds+' refunded · '+dollars(revenue)+' after recorded refunds',
       open:editOrder})), 'No non-cancelled orders recorded in the last 30 days.'],
-    ['buyLeaderboard','buyRankEmpty',sourcingRanks(platform).map(row => ({row,label:row.product+' · '+row.platform+' · '+
+    ['buyLeaderboard','buyRankEmpty',sourcingRanks(platform,category).map(row => ({row,label:row.product+' · '+row.platform+' · '+
       money.format(row.profit)+' estimated profit · '+money.format(row.ceiling)+' max buy',open:openEditor})),
       'No candidates yet. Record recent confirmed sales, a source, active listings, cost, expenses, and a profit target.']
   ];
@@ -1038,11 +1056,87 @@ byId('loadDemo').onclick = () => {
   renderSupport();
   byId('inventory-run').click();
 };
+const categoryKey = storageKey('resale-categories-v1');
+let categories = [];
+const categoryForm = byId('categoryForm');
+const mappingForm = byId('mappingForm');
+const categoryStatus = message => { byId('categoryStatus').textContent = message; };
+try { categories = JSON.parse(localStorage.getItem(categoryKey) || '[]'); }
+catch { categoryStatus('Saved categories could not be loaded.'); }
+const categoryName = value => String(value ?? '').trim().toLowerCase();
+function matchesCategory(value,filter) {
+  const category = categoryName(value);
+  const selected = categoryName(filter);
+  return !selected || category === selected || category.startsWith(selected + ' / ');
+}
+function linkedCategory(sku,platform) {
+  if (!sku) return '';
+  const linked = records.filter(row => categoryName(row.sku) === categoryName(sku) && row.category);
+  linked.sort((a,b) => Number(b.platform === platform)-Number(a.platform === platform) || b.date.localeCompare(a.date));
+  return linked[0]?.category || '';
+}
+for (const field of [orderForm.elements.sku,orderForm.elements.platform]) field.addEventListener('change',() => {
+  const category = linkedCategory(orderForm.elements.sku.value,orderForm.elements.platform.value);
+  if (category) orderForm.elements.category.value = category;
+});
+for (const name of Object.keys(marketplaces)) mappingForm.elements.platform.add(new Option(name,name));
+function categoryList(saved,observations,orders) {
+  const byName = new Map(saved.map(row => [categoryName(row.name),row]));
+  for (const row of [...observations,...orders]) {
+    const name = row.category?.trim();
+    if (name && !byName.has(categoryName(name))) byName.set(categoryName(name),{name,mappings:{}});
+  }
+  return [...byName.values()].sort((a,b) => a.name.localeCompare(b.name));
+}
+function renderCategories() {
+  const list = categoryList(categories,records,finance.orders);
+  byId('categoryOptions').replaceChildren(...list.map(row => new Option(row.name,row.name)));
+  for (const [select,first] of [[categoryForm.elements.parent,'None'],[mappingForm.elements.category,'Choose category'],[byId('rankCategory'),'All categories']]) {
+    const selected = select.value;
+    select.replaceChildren(new Option(first,''),...list.map(row => new Option(row.name,row.name)));
+    if (list.some(row => row.name === selected)) select.value = selected;
+  }
+  const body = byId('categoryRows');
+  body.replaceChildren();
+  for (const row of list) {
+    const tr = body.insertRow();
+    tr.insertCell().textContent = row.name;
+    tr.insertCell().textContent = Object.entries(row.mappings ?? {}).map(([platform,value]) => platform + ' · ' + value).join(', ') || '—';
+  }
+}
+function saveCategory(row,message) {
+  const next = [...categories.filter(item => categoryName(item.name) !== categoryName(row.name)),row];
+  try { localStorage.setItem(categoryKey,JSON.stringify(next)); }
+  catch { categoryStatus('This browser could not save your categories.'); return; }
+  categories = next;
+  renderCategories();
+  categoryStatus(message);
+}
+categoryForm.onsubmit = event => {
+  event.preventDefault();
+  const name = categoryForm.elements.name.value.trim();
+  const parent = categoryForm.elements.parent.value;
+  if (!name || name.includes('/')) return categoryStatus('Enter one category name without a slash.');
+  const path = parent ? parent + ' / ' + name : name;
+  if (path.length > 80) return categoryStatus('Use a shorter category path, up to 80 characters.');
+  if (categoryList(categories,records,finance.orders).some(row => categoryName(row.name) === categoryName(path))) {
+    return categoryStatus('That category already exists.');
+  }
+  saveCategory({name:path,mappings:{}},'Category saved. It is available on product and order forms.');
+};
+mappingForm.onsubmit = event => {
+  event.preventDefault();
+  const {category,platform,mapping} = Object.fromEntries(new FormData(mappingForm));
+  const row = categoryList(categories,records,finance.orders).find(item => item.name === category);
+  if (!row || !mapping.trim()) return categoryStatus('Choose a category and enter the marketplace category.');
+  saveCategory({...row,mappings:{...row.mappings,[platform]:mapping.trim()}},'Marketplace mapping saved.');
+};
 render();
 renderActivity();
 renderFinance();
 renderSupport();
 const sharedSections = {
+  categories:{label:'Product categories',key:categoryKey,get:()=>categories,set:value=>{categories=value; renderMarketplace();}},
   inventory:{label:'Inventory & watchlist',key,get:()=>records,set:value=>{records=value; render();}},
   finance:{label:'Orders & payouts',key:financeKey,get:()=>finance,set:value=>{finance=value; renderFinance();}},
   support:{label:'Support cases',key:supportKey,get:()=>supportCases,set:value=>{supportCases=value; renderSupport();}},
