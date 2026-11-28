@@ -50,7 +50,13 @@ const setup = {
   channels: 'eBay', fulfillment: 'both', revision: 0,
   members: [{ email: 'qa-owner@example.test', role: 'owner' }, { email: 'qa-staff@example.test', role: 'inventory' }]
 };
-assert.equal((await request('store-setup', 'owner', 'PUT', setup)).status, 200);
+assert.equal((await request('store-setup', 'qa-staff', 'PUT', setup)).status, 403);
+assert.equal((await request('store-setup', 'owner', 'PUT', {...setup,facebookUrl:'https://facebook.com.example.test/'})).status,400);
+assert.equal((await request('store-setup', 'owner', 'PUT', {...setup,
+  businessEmail:'store@example.test',facebookUrl:'https://www.facebook.com/example-store'})).status, 200);
+const storeSession = (await request('session?store=qa-store','qa-owner')).data;
+assert.equal(storeSession.settings.businessEmail,'store@example.test');
+assert.equal(storeSession.settings.facebookUrl,'https://www.facebook.com/example-store');
 const washer = { id: 'washer', sku: 'W-01', product: 'Mock washer', platform: 'Craigslist', localStatus: 'available' };
 const reserved = { ...washer, localStatus: 'reserved', holdUntil: '2099-01-01T15:00' };
 const order = {
@@ -159,7 +165,7 @@ for (const page of ['watchlist','products','finance','customers','payroll','stor
   assert.match(html,new RegExp('href="#'+page+'"'));
   assert.equal(mainRoutes(page),page);
 }
-assert.equal(makeRoutes(false,false,false)('storeSetup'),'overviewPage');
+assert.equal(makeRoutes(false,false,false)('storeSetup'),'storeSetup');
 const storeRoutes = makeRoutes(true,true,true);
 assert.equal(storeRoutes('overviewPage'),'overviewPage');
 assert.equal(storeRoutes('payroll'),'payroll');

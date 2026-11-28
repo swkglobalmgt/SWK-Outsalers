@@ -30,7 +30,7 @@ async function storeSetup(request,env,url) {
   if (raw.length > 12000) return json({error:'Store setup is too large.'},413);
   let form;
   try { form = JSON.parse(raw); } catch { return json({error:'Invalid store settings.'},400); }
-  const {slug,name,location,timeZone,channels,fulfillment,members,revision} = form ?? {};
+  const {slug,name,location,timeZone,channels,fulfillment,members,revision,businessEmail = '',facebookUrl = ''} = form ?? {};
   if (typeof slug !== 'string' || !storeSlug.test(slug) || stores.has(slug) ||
       typeof name !== 'string' || !name.trim() || name.length > 80 ||
       typeof location !== 'string' || location.length > 120 ||
@@ -42,8 +42,22 @@ async function storeSetup(request,env,url) {
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email) || !Object.hasOwn(permissions,row.role)) ||
       new Set(members.map(row => row.email.toLowerCase())).size !== members.length ||
       !members.some(row => row.role === 'owner')) return json({error:'Enter valid store settings and at least one store owner.'},400);
+  if (typeof businessEmail !== 'string' || businessEmail.length > 254 ||
+      (businessEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(businessEmail.trim()))) {
+    return json({error:'Enter a valid business email.'},400);
+  }
+  let facebook = '';
+  if (facebookUrl) {
+    try {
+      if (typeof facebookUrl !== 'string' || facebookUrl.length > 500) throw new Error();
+      const link = new URL(facebookUrl);
+      if (link.protocol !== 'https:' || !['facebook.com','www.facebook.com','m.facebook.com'].includes(link.hostname) ||
+          link.username || link.password || link.port) throw new Error();
+      facebook = link.href;
+    } catch { return json({error:'Enter an HTTPS Facebook profile or Page link.'},400); }
+  }
   try { new Intl.DateTimeFormat('en-US',{timeZone}); } catch { return json({error:'Enter a valid IANA time zone, such as America/Chicago.'},400); }
-  const settings = {slug,name:name.trim(),location:location.trim(),timeZone,channels:channels.trim(),fulfillment,
+  const settings = {slug,name:name.trim(),location:location.trim(),timeZone,channels:channels.trim(),fulfillment,businessEmail:businessEmail.trim(),facebookUrl:facebook,
     members:members.map(row => ({email:row.email.toLowerCase(),role:row.role})),mode:'test'};
   const key = setupKey(slug);
   const statement = revision === 0 ?
@@ -412,7 +426,7 @@ export default {
       const [section,action,...extra] = url.pathname.slice('/api/shared/'.length).split('/');
       if (extra.length || (action && (action !== 'history' || !patchable(section)))) return json({error:'Not found'},404);
       if (section === 'session' && request.method === 'GET') return json({role,store:storeId,sections:permissions[role],platformOwner:platformOwner(request,env),
-        settings:settings ? {name:settings.name,location:settings.location,timeZone:settings.timeZone,channels:settings.channels,fulfillment:settings.fulfillment} : null});
+        settings:settings ? {name:settings.name,location:settings.location,timeZone:settings.timeZone,channels:settings.channels,fulfillment:settings.fulfillment,businessEmail:settings.businessEmail,facebookUrl:settings.facebookUrl} : null});
       if (section === 'commission-payroll' && !action) {
         if (!env.DB) return json({error:'Shared database is not available.'},503);
         return await payrollEndpoint(request,env,url,store,role,settings);

@@ -49,6 +49,7 @@ main{padding:16px}.workspace-heading{gap:9px}
 }
 #workspaceNav a[hidden]{display:none}
 .workspace-directory{margin-top:18px}
+#storeContactLinks[hidden]{display:none}
 .workspace-directory h3{margin:0 0 10px}
 .workspace-directory a{display:block;padding:8px 0;border-bottom:1px solid var(--line);font-weight:650;text-decoration:none}
 .workspace-directory a:hover{text-decoration:underline}
@@ -57,11 +58,11 @@ main{padding:16px}.workspace-heading{gap:9px}
 @media(max-width:760px){.workspace-directory nav{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-directory .card{padding:12px}}
 </style>
 <header><span class="brand-symbol" aria-hidden="true">SWK</span><strong id="storeName">SWK Outsellers</strong><span class="brand-line" id="storeTagline">Look What We Found.</span><button id="menuToggle" type="button" aria-expanded="false" aria-controls="workspaceNav">Menu</button></header>
-<div id="workspaceShell"><nav id="workspaceNav" aria-label="Dashboard workspaces"><div><p>Workspace</p><a href="#overviewPage">Overview</a><a href="#operations">Operations</a><a href="#agents">Agents</a></div><div><p>Inventory</p><a href="#watchlist">Watchlist</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#vendors">Vendors</a><a href="#topSellers">Top Sellers</a></div><div><p>Sales</p><a href="#marketplaces">Marketplaces</a><a href="#ebayCsv">Order Imports</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a href="#finance">Finance</a><a href="#payroll">Commission Payroll</a></div><div><p>Customers & marketing</p><a href="#customers">Customers</a><a href="#support">Support Queue</a><a href="#foundDrops">Found Drops</a><a href="#social">Social</a><a href="#emailCampaigns">Email Campaigns</a></div><div><p>Settings</p><a href="#storeSettings">Store settings</a><a id="setupNav" href="#storeSetup" hidden>Store Setup</a><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#testControls" id="testNav" hidden>Test scenarios</a></div></nav><main>
+<div id="workspaceShell"><nav id="workspaceNav" aria-label="Dashboard workspaces"><div><p>Workspace</p><a href="#overviewPage">Overview</a><a href="#operations">Operations</a><a href="#agents">Agents</a></div><div><p>Inventory</p><a href="#watchlist">Watchlist</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#vendors">Vendors</a><a href="#topSellers">Top Sellers</a></div><div><p>Sales</p><a href="#marketplaces">Marketplaces</a><a href="#ebayCsv">Order Imports</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a href="#finance">Finance</a><a href="#payroll">Commission Payroll</a></div><div><p>Customers & marketing</p><a href="#customers">Customers</a><a href="#support">Support Queue</a><a href="#foundDrops">Found Drops</a><a href="#social">Social</a><a href="#emailCampaigns">Email Campaigns</a></div><div><p>Settings</p><a href="#storeSettings">Store settings</a><a id="setupNav" href="#storeSetup">Create & manage stores</a><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#testControls" id="testNav" hidden>Test scenarios</a></div></nav><main>
 <div class="top workspace-heading"><h1 id="pageTitle" tabindex="-1">Overview</h1><div class="tools"><span id="workspaceMode"></span><a id="mainDashLink" hidden>Main dashboard</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p id="notice" role="alert" hidden></p>
 <section id="overviewPage"><div class="overview-hero"><h2>Run your resale operation</h2><p id="overviewSummary"></p><div class="tools"><a href="#operations">Open Operations</a><a href="#buying">Review buying queue</a><a href="#localSales">Houston pickups</a></div></div>
-<div class="stats" id="overviewMetrics"></div>
+<div id="storeContactLinks" class="tools" hidden></div><div class="stats" id="overviewMetrics"></div>
 <div class="overview-grid"><article class="card"><h3>Needs attention</h3><ul class="overview-list" id="overviewTasks"></ul></article><article class="card"><h3>Orders by marketplace</h3><p>From loaded, non-cancelled orders</p><div id="overviewChannels"></div></article></div><section class="workspace-directory"><h2>Dashboard workspaces</h2><nav id="overviewDirectory" aria-label="All dashboard workspaces"></nav></section></section>
 <section id="testControls" hidden><h2>Test Mode</h2><p>Records here are simulated and stored separately from your business records.</p>
 <div class="tools"><label>Scenario <select id="scenario"><option value="cross">Cross-listed eBay sale</option><option value="cancel">Buyer cancellation</option><option value="return">Buyer return</option><option value="partial">Partial marketplace payout</option></select></label><button id="loadDemo" type="button">Load scenario</button></div><p id="scenarioStatus" role="status"></p></section>
@@ -254,7 +255,7 @@ main{padding:16px}.workspace-heading{gap:9px}
 <label>Tagline<input name="tagline" maxlength="100"></label>
 <label>Accent color<input name="accent" type="color" required></label>
 </div><div class="actions"><button class="primary">Save branding</button><button id="brandReset" type="button">Reset branding</button></div></form>
-<p id="brandStatus" role="status"></p><a id="mockBrandLink">Open alternate mock store</a></section><section id="storeSetup" hidden><h2>Private Store Setup</h2>
+<p id="brandStatus" role="status"></p><a id="mockBrandLink">Open alternate mock store</a></section><section id="storeSetup"><h2>Private Store Setup</h2><p id="setupAccess" role="status">Checking store creation access…</p><div id="setupControls" hidden>
 <p>Create a test workspace and assign access by email. Team members also need an invitation to the private site.</p>
 <form id="setupForm"><div class="fields">
 <label>Store identifier<input name="slug" required maxlength="40" pattern="[a-z](?:[a-z0-9]|-){1,39}" placeholder="example-store"></label>
@@ -262,7 +263,9 @@ main{padding:16px}.workspace-heading{gap:9px}
 <label>Time zone<input name="timeZone" required maxlength="80" value="America/Chicago"></label>
 <label>Sales channels<input name="channels" maxlength="200" placeholder="eBay, local pickup"></label>
 <label>Fulfillment<select name="fulfillment"><option value="shipping">Shipping</option><option value="pickup">Pickup</option><option value="both">Shipping and pickup</option></select></label>
-<label>Store owner email<input name="owner" type="email" required></label>
+<label>Owner sign-in email<input name="owner" type="email" required></label>
+<label>Business email<input name="businessEmail" type="email" maxlength="254"></label>
+<label>Facebook profile or Page URL<input name="facebookUrl" type="url" maxlength="500" placeholder="https://www.facebook.com/…"></label>
 <label>Staff roles<textarea name="staff" rows="3" placeholder="staff@example.com, inventory"></textarea></label>
 </div><p>Optional staff roles: inventory, finance, support. Enter one email and role per line, separated by a comma.</p>
 <div class="actions"><button class="primary">Save private test store</button><button type="button" id="resetSetup">New store</button></div></form>
@@ -270,7 +273,7 @@ main{padding:16px}.workspace-heading{gap:9px}
 <p>Export shared store records to a JSON file. Restore a mock-data backup into a new, empty private test store. Backups may contain customer and financial details.</p>
 <div class="tools"><label>Source store <select id="backupSource"></select></label><button type="button" id="exportStore">Export store records</button></div>
 <div class="tools"><label>Empty test destination <select id="backupDestination"></select></label><label>Backup file <input id="backupFile" type="file" accept=".json,application/json"></label><button type="button" id="restoreStore">Restore into test store</button></div>
-<p id="backupStatus" role="status"></p></details></section></main></div>
+<p id="backupStatus" role="status"></p></details></div></section></main></div>
 <dialog id="editor"><form id="entry"><h2 id="formTitle">Add product</h2><div class="fields">
 <label>Product or model<input name="product" required maxlength="140"></label><label>Category<input name="category" list="categoryOptions" required maxlength="80" placeholder="Tools, games, appliances…"></label>
 <label>Marketplace<select name="platform" required></select></label><label>Observation date<input name="date" type="date" required></label>
@@ -2545,7 +2548,7 @@ const workspaceItems = [...document.querySelector('main').children].filter(node 
 const linkById = new Map(workspaceLinks.map(link => [link.hash.slice(1),link]));
 function showWorkspace(target,focus = false) {
   const page = testPages.includes(target) && testMode ? 'testControls' :
-    linkById.has(target) && target !== 'testControls' && (target !== 'storeSetup' || !byId('storeSetup').hidden) && (target !== 'sharedRecords' || !testMode || alternateMock) ? target : 'overviewPage';
+    linkById.has(target) && target !== 'testControls' && (target !== 'sharedRecords' || !testMode || alternateMock) ? target : 'overviewPage';
   for (const item of workspaceItems) {
     const supportWatchlist = page === 'watchlist' && item.matches('details, #stats');
     const testSection = page === 'testControls' && testPages.includes(item.id);
@@ -2960,7 +2963,7 @@ async function loadStoreSetup() {
       edit.type = 'button'; edit.textContent = 'Edit setup';
       edit.onclick = () => {
         setupRevision = store.revision;
-        for (const field of ['slug','name','location','timeZone','channels','fulfillment']) setupForm.elements[field].value = store[field];
+        for (const field of ['slug','name','location','timeZone','channels','fulfillment','businessEmail','facebookUrl']) setupForm.elements[field].value = store[field] ?? '';
         setupForm.elements.owner.value = store.members.find(row => row.role === 'owner')?.email || '';
         setupForm.elements.staff.value = store.members.filter(row => row.role !== 'owner').map(row => row.email+', '+row.role).join('\n');
         setupForm.elements.slug.readOnly = true;
@@ -3120,6 +3123,7 @@ sharedSave.onclick = () => syncSection(false);
 if (testMode && !alternateMock) {
   byId('sharedRecords').hidden = true;
   byId('sharedNav').hidden = true;
+  byId('setupAccess').textContent = 'Open the main dashboard to create a private store.';
   byId('payrollAccess').textContent = 'This is a browser-only mock workspace. Open the main dashboard to try shared test payroll.';
   renderWorkspaceDirectory();
 } else {
@@ -3133,13 +3137,25 @@ if (testMode && !alternateMock) {
       'Commission Payroll is currently a private test workflow. This account has no test payroll access.';
 
     byId('purchaseThanks').hidden = !['owner','support'].includes(role);
+    byId('setupAccess').textContent = platformOwner ? '' : 'Sign in with the platform owner account to create or manage stores.';
     if (platformOwner) {
-      byId('setupNav').hidden = false;
-      byId('storeSetup').hidden = false;
-      if (location.hash === '#storeSetup') showWorkspace('storeSetup');
+      byId('setupControls').hidden = false;
       loadStoreSetup();
     }
     if (settings) {
+      const links = byId('storeContactLinks');
+      for (const [label,href] of [
+        [settings.businessEmail, settings.businessEmail && 'mailto:'+settings.businessEmail],
+        ['Facebook',settings.facebookUrl]
+      ]) {
+        if (!href) continue;
+        const link = document.createElement('a');
+        link.textContent = label;
+        link.href = href;
+        if (href.startsWith('https://')) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+        links.append(link);
+      }
+      links.hidden = !links.childElementCount;
       activeStoreProfile = settings;
       houstonClock = new Intl.DateTimeFormat('sv-SE',{timeZone:settings.timeZone,dateStyle:'short',timeStyle:'short',hourCycle:'h23'});
       const area = settings.location || settings.name;
@@ -3161,6 +3177,7 @@ if (testMode && !alternateMock) {
     sharedButtons();
     renderWorkspaceDirectory();
   }).catch(() => {
+    byId('setupAccess').textContent = 'Store creation access could not be verified. Sign in as the platform owner and reload.';
     byId('payrollAccess').textContent = 'This session cannot access shared test payroll. Sign in with an authorized account.';
     sharedStatus('Shared access is unavailable for this session. Browser records are available.');
     renderWorkspaceDirectory();
