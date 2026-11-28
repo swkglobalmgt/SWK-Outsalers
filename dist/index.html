@@ -47,14 +47,22 @@ body>header{padding:10px 14px}.brand-line{display:none}#menuToggle{display:inlin
 #workspaceNav.open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
 main{padding:16px}.workspace-heading{gap:9px}
 }
+#workspaceNav a[hidden]{display:none}
+.workspace-directory{margin-top:18px}
+.workspace-directory h3{margin:0 0 10px}
+.workspace-directory a{display:block;padding:8px 0;border-bottom:1px solid var(--line);font-weight:650;text-decoration:none}
+.workspace-directory a:hover{text-decoration:underline}
+.workspace-directory nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.finance-shortcuts{margin:0 0 16px}
+@media(max-width:760px){.workspace-directory nav{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-directory .card{padding:12px}}
 </style>
 <header><span class="brand-symbol" aria-hidden="true">SWK</span><strong id="storeName">SWK Outsellers</strong><span class="brand-line" id="storeTagline">Look What We Found.</span><button id="menuToggle" type="button" aria-expanded="false" aria-controls="workspaceNav">Menu</button></header>
-<div id="workspaceShell"><nav id="workspaceNav" aria-label="Dashboard workspaces"><div><p>Workspace</p><a href="#overviewPage">Overview</a><a href="#operations">Operations</a><a href="#agents">Agents</a></div><div><p>Inventory</p><a href="#watchlist">Watchlist</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#vendors">Vendors</a><a href="#topSellers">Top Sellers</a></div><div><p>Sales</p><a href="#marketplaces">Marketplaces</a><a href="#ebayCsv">Order Imports</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a href="#finance">Finance</a></div><div><p>Customers & marketing</p><a href="#customers">Customers</a><a href="#support">Support Queue</a><a href="#foundDrops">Found Drops</a><a href="#social">Social</a><a href="#emailCampaigns">Email Campaigns</a></div><div><p>Settings</p><a href="#storeSettings">Store settings</a><a id="setupNav" href="#storeSetup" hidden>Store Setup</a><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#testControls" id="testNav" hidden>Test scenarios</a></div></nav><main>
-<div class="top workspace-heading"><h1 id="pageTitle" tabindex="-1">Overview</h1><div class="tools"><span id="workspaceMode"></span><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
+<div id="workspaceShell"><nav id="workspaceNav" aria-label="Dashboard workspaces"><div><p>Workspace</p><a href="#overviewPage">Overview</a><a href="#operations">Operations</a><a href="#agents">Agents</a></div><div><p>Inventory</p><a href="#watchlist">Watchlist</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#vendors">Vendors</a><a href="#topSellers">Top Sellers</a></div><div><p>Sales</p><a href="#marketplaces">Marketplaces</a><a href="#ebayCsv">Order Imports</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a href="#finance">Finance</a><a href="#payroll">Commission Payroll</a></div><div><p>Customers & marketing</p><a href="#customers">Customers</a><a href="#support">Support Queue</a><a href="#foundDrops">Found Drops</a><a href="#social">Social</a><a href="#emailCampaigns">Email Campaigns</a></div><div><p>Settings</p><a href="#storeSettings">Store settings</a><a id="setupNav" href="#storeSetup" hidden>Store Setup</a><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#testControls" id="testNav" hidden>Test scenarios</a></div></nav><main>
+<div class="top workspace-heading"><h1 id="pageTitle" tabindex="-1">Overview</h1><div class="tools"><span id="workspaceMode"></span><a id="mainDashLink" hidden>Main dashboard</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p id="notice" role="alert" hidden></p>
 <section id="overviewPage"><div class="overview-hero"><h2>Run your resale operation</h2><p id="overviewSummary"></p><div class="tools"><a href="#operations">Open Operations</a><a href="#buying">Review buying queue</a><a href="#localSales">Houston pickups</a></div></div>
 <div class="stats" id="overviewMetrics"></div>
-<div class="overview-grid"><article class="card"><h3>Needs attention</h3><ul class="overview-list" id="overviewTasks"></ul></article><article class="card"><h3>Orders by marketplace</h3><p>From loaded, non-cancelled orders</p><div id="overviewChannels"></div></article></div></section>
+<div class="overview-grid"><article class="card"><h3>Needs attention</h3><ul class="overview-list" id="overviewTasks"></ul></article><article class="card"><h3>Orders by marketplace</h3><p>From loaded, non-cancelled orders</p><div id="overviewChannels"></div></article></div><section class="workspace-directory"><h2>Dashboard workspaces</h2><nav id="overviewDirectory" aria-label="All dashboard workspaces"></nav></section></section>
 <section id="testControls" hidden><h2>Test Mode</h2><p>Records here are simulated and stored separately from your business records.</p>
 <div class="tools"><label>Scenario <select id="scenario"><option value="cross">Cross-listed eBay sale</option><option value="cancel">Buyer cancellation</option><option value="return">Buyer return</option><option value="partial">Partial marketplace payout</option></select></label><button id="loadDemo" type="button">Load scenario</button></div><p id="scenarioStatus" role="status"></p></section>
 <section id="ebayCsv"><h2>Marketplace Order Imports</h2>
@@ -139,9 +147,11 @@ main{padding:16px}.workspace-heading{gap:9px}
 <p>Every recorded order appears here. Select an order to update its deadline, tracking, status, or shipping cost.</p>
 <p id="fulfillmentSummary" role="status"></p>
 <div class="scroll" tabindex="0" aria-label="Fulfillment orders"><table><thead><tr><th>Order</th><th>Inventory ID</th><th>Due</th><th>Status</th><th>Tracking</th><th>Shipping cost</th></tr></thead><tbody id="fulfillmentRows"></tbody></table></div></section>
-<section class="agents" id="finance"><h2>Orders & payouts</h2><details id="commissionPayroll" hidden><summary>Commission Payroll · Test Mode</summary>
+<section id="payroll"><h2>Commission Payroll</h2>
+<p id="payrollAccess">Commission Payroll is a Finance workspace. Checking access…</p>
+<div id="commissionPayroll" hidden><h3>Test Mode</h3>
 <p>Use an order reconciled in this store’s shared Finance records. Commission uses order profit after item cost, fees, shipping, and refunds. All payments are simulated.</p>
-<button id="loadPayroll" type="button">Load shared orders and commissions</button>
+<button id="loadPayroll" type="button">Load test orders and commissions</button> <button id="samplePayroll" type="button" hidden>Load a sample sale</button>
 <p id="payrollStaff"></p><p id="payrollStatus" role="status"></p>
 <form id="payrollForm"><div class="fields">
 <label>Order<select name="key"></select></label><label>Pay month<input name="period" type="month"></label>
@@ -153,7 +163,7 @@ main{padding:16px}.workspace-heading{gap:9px}
 </div><div class="actions"><button value="calculate">Calculate pending commission</button><button value="approve">Approve</button>
 <button value="mark-paid">Mark simulated paid</button><button value="adjust">Record adjustment</button></div></form>
 <label>Statement month<input id="payrollMonth" type="month"></label><button id="payrollExport" type="button" disabled>Export statement CSV</button>
-<div class="scroll" tabindex="0" aria-label="Commission statements"><table><thead><tr><th>Staff</th><th>Order</th><th>Month</th><th>Amount</th><th>Status</th><th>Reason</th></tr></thead><tbody id="payrollRows"></tbody></table></div></details><p>Accounting Manager oversees Finance. Payout Reconciliation reviews individual orders and deposits.</p>
+<div class="scroll" tabindex="0" aria-label="Commission statements"><table><thead><tr><th>Staff</th><th>Order</th><th>Month</th><th>Amount</th><th>Status</th><th>Reason</th></tr></thead><tbody id="payrollRows"></tbody></table></div></div></section><section class="agents" id="finance"><h2>Orders & payouts</h2><p class="finance-shortcuts"><a href="#payroll">Open Commission Payroll</a></p><p>Accounting Manager oversees Finance. Payout Reconciliation reviews individual orders and deposits.</p>
 <p>Record each sale once per marketplace and order ID. Enter actual payouts as they arrive, including negative adjustments. Use seller proceeds before fees and exclude buyer taxes. Enter all seller-paid shipping and fees, including amounts withheld by the marketplace.</p>
 <details><summary>Add or update an order</summary><form id="orderForm"><div class="fields">
 <label>Marketplace<select name="platform"></select></label><label>Customer<select name="customerId" class="customer-picker"></select></label><label>Order ID<input name="order" required maxlength="100"></label>
@@ -2532,6 +2542,30 @@ nav.addEventListener('click',event => {
   if (link?.hash === location.hash) showWorkspace(link.hash.slice(1),true);
 });
 byId('testNav').hidden = !testMode;
+function renderWorkspaceDirectory() {
+  const groups = [...nav.children].flatMap(group => {
+    const links = [...group.querySelectorAll('a')].filter(link => !link.hidden && link.hash !== '#overviewPage');
+    if (!links.length) return [];
+    const card = document.createElement('article');
+    card.className = 'card';
+    const heading = document.createElement('h3');
+    heading.textContent = group.querySelector('p').textContent;
+    card.append(heading,...links.map(link => {
+      const shortcut = document.createElement('a');
+      shortcut.href = link.getAttribute('href');
+      shortcut.textContent = link.textContent;
+      return shortcut;
+    }));
+    return [card];
+  });
+  byId('overviewDirectory').replaceChildren(...groups);
+}
+const mainDashUrl = new URL(location.href);
+mainDashUrl.searchParams.delete('store');
+mainDashUrl.searchParams.delete('mode');
+mainDashUrl.hash = 'overviewPage';
+byId('mainDashLink').href = mainDashUrl.href;
+byId('mainDashLink').hidden = !testMode;
 byId('workspaceMode').textContent = testMode ? 'Test Mode · simulated records' : 'Business workspace';
 function renderOverview(tasks) {
   const orders = finance.orders.filter(order => fulfillmentState(order) !== 'cancelled');
@@ -2589,6 +2623,7 @@ function renderOverview(tasks) {
   }
   if (!orders.length) channels.textContent = 'No orders recorded yet.';
 }
+renderWorkspaceDirectory();
 showWorkspace(location.hash.slice(1));
 render();
 renderActivity();
@@ -2764,8 +2799,8 @@ function queueSharedChanges(section,previous,next) {
   }).finally(() => { directPending--; sharedButtons(); });
 }
 
-async function sharedRequest(section,change,method = 'PUT') {
-  const response = await fetch('/api/shared/'+section+(alternateMock ? '?store='+encodeURIComponent(serverStore) : ''),change === undefined ? {cache:'no-store'} : {
+async function sharedRequest(section,change,method = 'PUT',scope = serverStore) {
+  const response = await fetch('/api/shared/'+section+(scope ? '?store='+encodeURIComponent(scope) : ''),change === undefined ? {cache:'no-store'} : {
     method,headers:{'Content-Type':'application/json'},body:JSON.stringify(change)
   });
   const data = await response.json();
@@ -2884,7 +2919,7 @@ async function loadStoreSetup() {
     byId('setupList').replaceChildren(...stores.map(store => {
       const item = document.createElement('li');
       const url = new URL(location.href);
-      url.searchParams.set('mode','test'); url.searchParams.set('store',store.slug); url.hash = 'sharedRecords';
+      url.searchParams.set('mode','test'); url.searchParams.set('store',store.slug); url.hash = 'overviewPage';
       const link = document.createElement('a');
       link.href = url.href;
       link.textContent = 'Open '+store.name;
@@ -2920,6 +2955,9 @@ setupForm.onsubmit = async event => {
   finally { if (button) button.disabled = false; }
 };
 const payrollForm = byId('payrollForm');
+const payrollScope = alternateMock ? serverStore : 'harbor-test';
+const payrollRequest = (section,change,method) => sharedRequest(section,change,method,payrollScope);
+
 const payrollStatus = message => { byId('payrollStatus').textContent = message; };
 let payrollEntries = [];
 let payrollOrders = [];
@@ -2939,7 +2977,7 @@ function showPayrollEntries() {
 }
 async function refreshPayroll() {
   const selected = payrollForm.elements.key.value;
-  const result = await sharedRequest('commission-payroll');
+  const result = await payrollRequest('commission-payroll');
   payrollEntries = result.entries;
   payrollOrders = result.orders;
   payrollForm.elements.key.replaceChildren(new Option('Select an order',''),...payrollOrders.map(row=>new Option(row.label,row.key)));
@@ -2951,6 +2989,32 @@ const payPercent = value => /^\d{1,3}(?:\.\d{1,2})?$/.test(value) ? Math.round(N
 byId('loadPayroll').onclick = async () => {
   try { await refreshPayroll(); payrollStatus('Test payroll loaded.'); }
   catch (error) { payrollStatus(error.message); }
+};
+byId('samplePayroll').onclick = async event => {
+  const button = event.currentTarget;
+  const key = 'commission-demo-sale-v1';
+  const ref = 'commission-demo-deposit-v1';
+  const date = localDate(new Date());
+  button.disabled = true;
+  try {
+    const {records:finance} = await payrollRequest('finance');
+    if (!finance?.orders.some(row => row.key === key)) {
+      const order = {key,platform:'eBay',order:'DEMO-COMMISSION-001',product:'Mock pickup sale',date,
+        fulfillment:'pickedUp',gross:10000,cost:4000,fees:500,withheld:0,shipping:0,refunds:0};
+      const payout = {key,ref,amount:9500,date};
+      await payrollRequest('finance',{changes:[
+        {id:key,before:null,after:order},
+        {id:JSON.stringify(['payout',key,ref]),before:null,after:payout}
+      ]},'PATCH');
+    }
+    await refreshPayroll();
+    payrollForm.elements.key.value = key;
+    payrollForm.elements.period.value = date.slice(0,7);
+    if (!payrollForm.elements.rate.value) payrollForm.elements.rate.value = '15';
+    if (!payrollForm.elements.splits.value) payrollForm.elements.splits.value = 'sample-staff@example.test, 100';
+    payrollStatus('Sample sale loaded in Harbor Supply test records. You can calculate the commission.');
+  } catch (error) { payrollStatus(error.message); }
+  finally { button.disabled = false; }
 };
 byId('payrollMonth').onchange = showPayrollEntries;
 payrollForm.onsubmit = async event => {
@@ -2976,7 +3040,7 @@ payrollForm.onsubmit = async event => {
   }
   const button = event.submitter;
   if (button) button.disabled = true;
-  try { await sharedRequest('commission-payroll',change,'POST'); await refreshPayroll(); payrollStatus('Test payroll updated.'); }
+  try { await payrollRequest('commission-payroll',change,'POST'); await refreshPayroll(); payrollStatus('Test payroll updated.'); }
   catch (error) { payrollStatus(error.message); }
   finally { if (button) button.disabled = false; }
 };
@@ -3023,9 +3087,18 @@ sharedSave.onclick = () => syncSection(false);
 if (testMode && !alternateMock) {
   byId('sharedRecords').hidden = true;
   byId('sharedNav').hidden = true;
+  byId('payrollAccess').textContent = 'This is a browser-only mock workspace. Open the main dashboard to try shared test payroll.';
+  renderWorkspaceDirectory();
 } else {
   sharedRequest('session').then(({role,sections,settings,platformOwner}) => {
-    byId('commissionPayroll').hidden = !alternateMock || !['owner','finance'].includes(role);
+    const payrollAllowed = alternateMock ? ['owner','finance'].includes(role) : platformOwner;
+    byId('commissionPayroll').hidden = !payrollAllowed;
+    byId('samplePayroll').hidden = !payrollAllowed || payrollScope !== 'harbor-test';
+    byId('payrollAccess').textContent = payrollAllowed ?
+      (alternateMock ? 'This store’s payroll entries and payments are simulated.' :
+        'You are on the main dashboard. Payroll practice uses separate sample records, and payments are simulated.') :
+      'Commission Payroll is currently a private test workflow. This account has no test payroll access.';
+
     byId('purchaseThanks').hidden = !['owner','support'].includes(role);
     if (platformOwner) {
       byId('setupNav').hidden = false;
@@ -3053,6 +3126,11 @@ if (testMode && !alternateMock) {
     for (const name of sections) sharedPicker.add(new Option(sharedSections[name].label,name));
     sharedStatus('Signed in as '+role+' · '+(alternateMock ? (settings?.name || 'Harbor Supply')+' test data' : 'SWK Outsellers business data')+'. Select a section to load shared records.');
     sharedButtons();
-  }).catch(() => sharedStatus('Shared access is unavailable for this session. Browser records are available.'));
+    renderWorkspaceDirectory();
+  }).catch(() => {
+    byId('payrollAccess').textContent = 'This session cannot access shared test payroll. Sign in with an authorized account.';
+    sharedStatus('Shared access is unavailable for this session. Browser records are available.');
+    renderWorkspaceDirectory();
+  });
 }
 </script></html>
