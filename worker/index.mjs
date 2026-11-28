@@ -1,10 +1,10 @@
 import { dashboard } from './dashboard.js';
 
-const sections = ['inventory','finance','support','activity','categories','customers','social','vendors'];
+const sections = ['inventory','finance','support','activity','categories','customers','social','vendors','imports','drops','campaigns'];
 const permissions = {
   owner: sections,
   inventory: ['inventory','categories','vendors'],
-  finance: ['finance'],
+  finance: ['finance','imports'],
   support: ['support','customers']
 };
 
@@ -25,17 +25,20 @@ function validRecords(section, value) {
 
 const json = (data, status = 200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 
-const recordId = (section,row) => section === 'inventory' ? row.id : row.key;
-const patchable = section => ['inventory','finance'].includes(section);
+const payoutId = row => JSON.stringify(['payout',row.key,row.ref]);
+const recordId = (section,row) => section !== 'finance' ? row.id :
+  typeof row.ref === 'string' && row.ref ? payoutId(row) : row.key;
+const patchable = section => ['inventory','finance','customers','imports','drops','campaigns'].includes(section);
 function applyRecordChanges(section,value,changes) {
-  const rows = section === 'inventory' ? value : value.orders;
+  const rows = section === 'finance' ? [...value.orders,...value.payouts] : value;
   const result = new Map(rows.map(row => [recordId(section,row),row]));
   for (const {id,before,after} of changes) {
     if (JSON.stringify(result.get(id) ?? null) !== JSON.stringify(before)) return null;
     if (after === null) result.delete(id);
     else result.set(id,after);
   }
-  return section === 'inventory' ? [...result.values()] : {...value,orders:[...result.values()]};
+  const next = [...result.values()];
+  return section === 'finance' ? {...value,orders:next.filter(row => !row.ref),payouts:next.filter(row => row.ref)} : next;
 }
 const houstonTime = new Intl.DateTimeFormat('sv-SE',{
   timeZone:'America/Chicago',dateStyle:'short',timeStyle:'short',hourCycle:'h23'
@@ -89,7 +92,7 @@ function writeSection(db,{section,current,revision,payload,event,financeRevision
 async function patchRecords(db,section,change,actor) {
   if (!Array.isArray(change?.changes) || !change.changes.length || change.changes.length > 250 ||
       new Set(change.changes.map(row => row?.id)).size !== change.changes.length ||
-      change.changes.some(row => !row || typeof row.id !== 'string' || !row.id || row.id.length > 500 ||
+      change.changes.some(row => !row || typeof row.id !== 'string' || !row.id || row.id.length > 1000 ||
         !['before','after'].every(field => row[field] === null ||
           (row[field] && typeof row[field] === 'object' && recordId(section,row[field]) === row.id)))) {
     return json({error:'Invalid record changes.'},400);
@@ -98,7 +101,7 @@ async function patchRecords(db,section,change,actor) {
     ({id,action:after === null ? 'delete' : before === null ? 'create' : 'update'}))});
   for (let attempt = 0; attempt < 4; attempt++) {
     const current = await db.prepare('SELECT revision,payload FROM shared_records WHERE section = ?').bind(section).first();
-    const value = current ? JSON.parse(current.payload) : section === 'inventory' ? [] : {orders:[],payouts:[]};
+    const value = current ? JSON.parse(current.payload) : section === 'finance' ? {orders:[],payouts:[]} : [];
     const next = applyRecordChanges(section,value,change.changes);
     if (!next) return json({error:'A shared record changed. Load the latest version before editing again.'},409);
     const payload = JSON.stringify(next);

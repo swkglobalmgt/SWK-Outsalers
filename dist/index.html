@@ -75,7 +75,7 @@ main{padding:16px}.workspace-heading{gap:9px}
 <button type="button" id="loadHoustonMock">Load washer and vendor</button>
 <p id="houstonMockStatus" role="status"></p><ol id="houstonMockSteps"></ol></section>
 <section id="sharedRecords"><h2>Shared records</h2>
-<p>Load shared inventory or finance to enable direct saves for item and order edits. Publish initial browser records, payouts, and other sections manually.</p>
+<p>Load a shared section before editing. Inventory, orders, payouts, customers, import history, drop drafts, and campaigns save changes directly after loading or publishing the section.</p>
 <div class="tools"><label>Section <select id="sharedSection"></select></label><button id="sharedLoad" type="button" disabled>Load shared records</button><button id="sharedSave" type="button" disabled>Publish local changes</button></div><p role="status" id="sharedStatus">Checking access…</p><button id="sharedHistory" type="button" disabled>Load change history</button><ol id="sharedHistoryRows"></ol></section>
 <div class="stats" id="stats"></div>
 <section id="watchlist"><h2>Product watchlist</h2><div class="tools"><input id="query" type="search" placeholder="Search products or categories" aria-label="Search products or categories"><select id="market" aria-label="Filter by marketplace"><option value="">All marketplaces</option></select><select id="sort" aria-label="Sort records"><option value="date">Latest observation</option><option value="sold">Most 30-day sales</option><option value="ratio">Highest sales per active listing</option><option value="profit">Highest net profit</option></select><button id="export">Export CSV</button></div><div class="scroll" tabindex="0" aria-label="Watchlist table"><table><thead><tr><th>Product</th><th>Marketplace</th><th>Observed</th><th>Sold / 30d</th><th>Active</th><th>Sales / active</th><th>Sold price</th><th>Net profit</th><th>Max buy</th><th>Source</th><th>Record</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty"></p></section>
@@ -1558,6 +1558,7 @@ messageForm.elements.date.value = localDate(new Date());
 function saveCustomers(next,message) {
   try { localStorage.setItem(customerKey,JSON.stringify(next)); }
   catch { customerStatus('This browser could not save the customer record.'); return false; }
+  queueSharedChanges('customers',customers,next);
   customers = next;
   renderCustomers();
   renderOperations();
@@ -1926,6 +1927,8 @@ applyEbayCsv.onclick = () => {
   let historySaved = true;
   try { localStorage.setItem(batchKey,JSON.stringify(history)); }
   catch { historySaved = false; }
+  if (historySaved) queueSharedChanges('imports',importBatches,
+    [...importBatches.filter(item => item.id !== batch.id),batch]);
   importBatches = history;
   if (historySaved) applyEbayCsv.disabled = true;
   renderImportReview();
@@ -2072,11 +2075,15 @@ function renderDrop() {
 function saveDrop(next) {
   try { localStorage.setItem(dropKey,JSON.stringify(next)); }
   catch { dropStatus('Could not save this drop draft.'); return; }
+  queueSharedChanges('drops',dropRecords(drop),dropRecords(next));
+  setDrop(next);
+  dropStatus('Drop draft saved.');
+}
+function setDrop(next) {
   drop = next;
   renderDrop();
   renderHoustonMock();
   socialDropOptions();
-  dropStatus('Drop draft saved.');
 }
 dropForm.onsubmit = event => {
   event.preventDefault();
@@ -2389,6 +2396,7 @@ campaignForm.onsubmit = event => {
   const next = [...campaigns.filter(item => item.id !== row.id),row];
   try { localStorage.setItem(campaignKey,JSON.stringify(next)); }
   catch { return campaignStatus('Could not save this campaign.'); }
+  queueSharedChanges('campaigns',campaigns,next);
   campaignId = row.id; campaigns = next; renderCampaigns();
   campaignStatus(row.stage === 'Draft' ? 'Draft saved. Review before scheduling.' : row.stage+' campaign saved.');
 };
@@ -2497,7 +2505,18 @@ renderFinance();
 renderSupport();
 renderCustomers();
 setInterval(() => { renderLocalSales(); renderOperations(); },60000);
+const emptyDrop = () => ({title:'Found Drop',teaser:'',ids:[],featured:''});
+const dropRecords = value => value.ids.length || value.teaser || value.title !== 'Found Drop' ?
+  [{id:'current',...value}] : [];
 const sharedSections = {
+  imports:{label:'Import batch history',key:batchKey,get:()=>importBatches,set:value=>{
+    importBatches=[...value].sort((a,b)=>b.at.localeCompare(a.at)).slice(0,20);
+    renderImportReview();
+  }},
+  drops:{label:'Found Drop draft',key:dropKey,get:()=>dropRecords(drop),
+    cache:value=>{const [row] = value; const {id,...draft} = row ?? emptyDrop(); return draft;},
+    set:value=>setDrop(sharedSections.drops.cache(value))},
+  campaigns:{label:'Email campaigns',key:campaignKey,get:()=>campaigns,set:value=>{campaigns=value; renderCampaigns();}},
   vendors:{label:'Vendor directory',key:vendorKey,get:()=>vendors,set:value=>{vendors=value; renderVendors(); renderBuying();}},
   social:{label:'Social publishing queue',key:socialKey,get:()=>socialPosts,set:value=>{socialPosts=value; renderSocial();}},
   customers:{label:'Customer records',key:customerKey,get:()=>customers,set:value=>{customers=value; renderCustomers(); renderOperations();}},
@@ -2586,6 +2605,7 @@ byId('refreshTasks').onclick = refreshSharedTasks;
 window.addEventListener('hashchange',() => { if (location.hash === '#operations') refreshSharedTasks(); });
 
 const directSections = new Set();
+const canDirectSave = section => ['inventory','finance','customers','imports','drops','campaigns'].includes(section);
 let directQueue = Promise.resolve();
 let directPending = 0;
 let confirmingPickup = false;
@@ -2619,8 +2639,10 @@ async function confirmSharedPickup(before,after,button) {
 }
 function queueSharedChanges(section,previous,next) {
   if (testMode || !directSections.has(section)) return;
-  const inventory = section === 'inventory';
-  const index = value => new Map((inventory ? value : value.orders).map(row => [inventory ? row.id : row.key,row]));
+  const index = value => section === 'finance'
+    ? new Map([...value.orders.map(row => [row.key,row]),
+      ...value.payouts.map(row => [JSON.stringify(['payout',row.key,row.ref]),row])])
+    : new Map(value.map(row => [row.id,row]));
   const before = index(previous);
   const after = index(next);
   const changes = [...new Set([...before.keys(),...after.keys()])].flatMap(id => {
@@ -2663,7 +2685,7 @@ function sharedButtons() {
   const section = sharedPicker.value;
   sharedPicker.disabled = syncing || !sharedPicker.options.length;
   sharedLoad.disabled = syncing || directPending > 0 || !section;
-  byId('sharedHistory').disabled = syncing || !['inventory','finance'].includes(section);
+  byId('sharedHistory').disabled = syncing || !canDirectSave(section);
   sharedSave.disabled = syncing || directPending > 0 || !revisions.has(section);
 }
 async function syncSection(load) {
@@ -2679,16 +2701,16 @@ async function syncSection(load) {
         const hasRows = Array.isArray(current) ? current.length : current.orders.length || current.payouts.length;
         if (hasRows && JSON.stringify(current) !== JSON.stringify(remote.records) &&
             !confirm('Replace this browser’s '+store.label.toLowerCase()+' with the shared version?')) return;
-        localStorage.setItem(store.key,JSON.stringify(remote.records));
+        localStorage.setItem(store.key,JSON.stringify(store.cache ? store.cache(remote.records) : remote.records));
         store.set(remote.records);
       }
       revisions.set(section,remote.revision);
-      if (remote.revision && ['inventory','finance'].includes(section)) directSections.add(section);
+      if (remote.revision && canDirectSave(section)) directSections.add(section);
       sharedStatus(remote.revision ? 'Shared records loaded.' : 'No shared records yet. Publish this browser’s records to start.');
     } else {
       const result = await sharedRequest(section,{revision:revisions.get(section),records:store.get()});
       revisions.set(section,result.revision);
-      if (['inventory','finance'].includes(section)) directSections.add(section);
+      if (canDirectSave(section)) directSections.add(section);
       sharedStatus('Changes published for the team.');
     }
   } catch (error) { sharedStatus(error.message); }
