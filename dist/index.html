@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
 .agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}</style>
 <header>SWK Outsalers</header><main>
-<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#products">Products</a><a href="#marketplaces">Marketplaces</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
+<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#sharedRecords" id="sharedNav">Shared records</a><a href="#products">Products</a><a href="#buying">Buying</a><a href="#marketplaces">Marketplaces</a><a href="#topSellers">Top Sellers</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a href="#localSales">Local Sales</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
 <section id="testControls" hidden><h2>Test Mode</h2><p>Records here are simulated and stored separately from your business records.</p>
 <div class="tools"><label>Scenario <select id="scenario"><option value="cross">Cross-listed eBay sale</option><option value="cancel">Buyer cancellation</option><option value="return">Buyer return</option><option value="partial">Partial marketplace payout</option></select></label><button id="loadDemo" type="button">Load scenario</button></div><p id="scenarioStatus" role="status"></p></section>
@@ -14,6 +14,9 @@
 <section><h2>Product watchlist</h2><div class="tools"><input id="query" type="search" placeholder="Search products or categories" aria-label="Search products or categories"><select id="market" aria-label="Filter by marketplace"><option value="">All marketplaces</option></select><select id="sort" aria-label="Sort records"><option value="date">Latest observation</option><option value="sold">Most 30-day sales</option><option value="ratio">Highest sales per active listing</option><option value="profit">Highest net profit</option></select><button id="export">Export CSV</button></div><div class="scroll" tabindex="0" aria-label="Watchlist table"><table><thead><tr><th>Product</th><th>Marketplace</th><th>Observed</th><th>Sold / 30d</th><th>Active</th><th>Sales / active</th><th>Sold price</th><th>Net profit</th><th>Max buy</th><th>Source</th><th>Record</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty"></p></section>
 <details><summary>Marketplace research links</summary><div class="links" id="links"></div><p>Use comparable listings with the same model, condition, and included accessories. Leave counts blank when the marketplace uses a different measure or keeps counts private.</p></details>
 <details><summary>How the dashboard calculates profit and demand</summary><p>Net profit is the typical sale price minus acquisition cost, fees, seller-paid shipping, and other costs you enter. Max buy subtracts your target profit instead of acquisition cost. Sales per active listing divides observed 30-day sales by the current active count. It can exceed 1 and is unavailable when the active count is zero or unknown. Each row is a dated observation.</p></details>
+<section class="agents" id="buying"><h2>Buying Queue</h2><p>Track sourcing recommendations through approval, purchase, receiving, and inspection.</p>
+<button id="addBuy" type="button">Add recommendation</button><button id="mockBuy" type="button" hidden>Load mock Houston appliance</button>
+<p id="buyingSummary" role="status"></p><div class="scroll" tabindex="0" aria-label="Buying queue"><table><thead><tr><th>Item</th><th>Stage</th><th>Source</th><th>Approved limit</th><th>Paid</th><th>Receiving</th><th>Inventory ID</th></tr></thead><tbody id="buyingRows"></tbody></table></div></section>
 <section class="agents" id="products"><h2>Products</h2><h3>Categories</h3>
 <p>Use the same category across listings and linked orders. Existing category names are available automatically.</p>
 <details><summary>Add a category or subcategory</summary><form id="categoryForm"><div class="fields">
@@ -99,6 +102,14 @@
 <label>Marketplace evidence<select name="evidence"><option value="">Unclassified</option><option value="confirmed">Confirmed 30-day sales</option><option value="sampled">Sampled 30-day sales</option><option value="rank">Category sales rank</option><option value="local">Local listing signals</option></select></label>
 <label>Category rank<input name="categoryRank" type="number" min="1" step="1"></label>
 <label>Source URL<input name="source" type="url" pattern="https?://.+" placeholder="https://…"></label><label>Condition or notes<input name="notes" maxlength="180"></label></div>
+<details id="buyEditor"><summary>Purchasing and receiving</summary><div class="fields">
+<label>Buying stage<select name="buyStage"><option value="">—</option><option value="recommended">Recommended</option><option value="approved">Approved</option><option value="purchased">Purchased</option><option value="received">Received</option><option value="ready">Ready to list</option></select></label>
+<label>Supplier or pickup source<input name="buySource" maxlength="160"></label>
+<label>Approved maximum ($)<input name="buyLimit" type="number" min="0" step=".01"></label>
+<label>Actual purchase cost ($)<input name="buyPaid" type="number" min="0" step=".01"></label>
+<label>Pickup or delivery notes<input name="buyArrival" maxlength="160"></label>
+<label>Received on<input name="buyReceived" type="date"></label>
+</div></details>
 <details id="localEditor"><summary>Houston local sale</summary><div class="fields">
 <label>Local status<select name="localStatus"><option value="">—</option><option value="available">Available</option><option value="reserved">Reserved</option><option value="scheduled">Pickup scheduled</option><option value="pickedUp">Picked up</option></select></label>
 <label>Warehouse bay<input name="bay" maxlength="100"></label><label>Dimensions<input name="dimensions" maxlength="100"></label>
@@ -152,7 +163,7 @@ for (const [marketplace,url] of Object.entries(marketplaces)) {
   link.textContent = marketplace;
   byId('links').append(link);
 }
-const numbers = ['sold','active','price','cost','expenses','target','asking','categoryRank'];
+const numbers = ['sold','active','price','cost','expenses','target','asking','categoryRank','buyLimit','buyPaid'];
 const measures = row => ({
   ratio:row.sold !== null && row.active > 0 ? row.sold / row.active : null,
   profit:[row.price,row.cost,row.expenses].every(value => value !== null) ? row.price-row.cost-row.expenses : null,
@@ -177,6 +188,7 @@ function visibleRows() {
 }
 function render() {
   renderLocalSales();
+  renderBuying();
   const rows = visibleRows();
   const tbody = byId('rows');
   tbody.replaceChildren();
@@ -228,6 +240,7 @@ function render() {
 }
 function openEditor(row) {
   form.reset();
+  fields.buyStage.setCustomValidity('');
   fields.pickupAt.setCustomValidity('');
   fields.sku.setCustomValidity('');
   fields.listedSince.setCustomValidity('');
@@ -236,6 +249,7 @@ function openEditor(row) {
   byId('remove').hidden = !row;
   fields.date.value = new Date().toLocaleDateString('sv-SE');
   if (row) for (const field of form.querySelectorAll('[name]')) field.value = row[field.name] ?? '';
+  byId('buyEditor').open = Boolean(row?.buyStage);
   byId('localEditor').open = Boolean(row?.localStatus);
   editor.showModal();
 }
@@ -279,6 +293,15 @@ form.onsubmit = event => {
     return;
   }
   for (const field of numbers) row[field] = row[field] === '' ? null : Number(row[field]);
+  const buyingError = validateBuying(row);
+  if (buyingError) {
+    byId('buyEditor').open = true;
+    fields.buyStage.setCustomValidity(buyingError);
+    fields.buyStage.reportValidity();
+    return;
+  }
+  if (row.buyStage && row.buyPaid !== null) row.cost = row.buyPaid;
+  if (['received','ready'].includes(row.buyStage) && !row.sku) row.sku = 'SWK-' + globalThis.crypto.randomUUID();
   row.id = editing ?? (globalThis.crypto?.randomUUID?.() || Date.now()+'-'+Math.random());
   const previous = records.find(record => record.id === editing);
   const inspectionFields = ['model','condition','defects','accessories','tested','photos','inspection'];
@@ -298,12 +321,13 @@ for (const field of [fields.sku,fields.listedSince,fields.listing,fields.localSt
     fields.pickupAt.setCustomValidity('');
   });
 }
+form.addEventListener('input', () => fields.buyStage.setCustomValidity(''));
 byId('add').onclick = () => openEditor();
 byId('cancel').onclick = () => editor.close();
 byId('remove').onclick = () => { if (confirm('Delete this observation?')) save(records.filter(row => row.id !== editing)); };
 for (const id of ['query','market','sort']) byId(id).addEventListener('input',render);
 byId('export').onclick = () => {
-  const columns = ['product','category','platform','date','sold','active','ratio','price','cost','expenses','target','profit','ceiling','source','notes','sku','listing','listedSince','asking','model','condition','defects','accessories','tested','photos','inspection','evidence','categoryRank','localStatus','bay','dimensions','loading','pickupAt'];
+  const columns = ['product','category','platform','date','sold','active','ratio','price','cost','expenses','target','profit','ceiling','source','notes','sku','listing','listedSince','asking','model','condition','defects','accessories','tested','photos','inspection','evidence','categoryRank','localStatus','bay','dimensions','loading','pickupAt','buyStage','buySource','buyLimit','buyPaid','buyArrival','buyReceived'];
   const escape = value => {
     let cell = String(value ?? '');
     if (typeof value === 'string' && /^\s*[=+\-@]/.test(cell)) cell = "'"+cell;
@@ -1017,7 +1041,7 @@ function renderRankings() {
       label:row.product+' · '+orders+' orders · '+refunds+' refunded · '+dollars(revenue)+' after recorded refunds',
       open:editOrder})), 'No non-cancelled orders recorded in the last 30 days.'],
     ['buyLeaderboard','buyRankEmpty',sourcingRanks(platform,category).map(row => ({row,label:row.product+' · '+row.platform+' · '+
-      money.format(row.profit)+' estimated profit · '+money.format(row.ceiling)+' max buy',open:openEditor})),
+      money.format(row.profit)+' estimated profit · '+money.format(row.ceiling)+' max buy',open:openBuying})),
       'No candidates yet. Record recent confirmed sales, a source, active listings, cost, expenses, and a profit target.']
   ];
   for (const [list,empty,entries,message] of panels) {
@@ -1185,6 +1209,56 @@ mappingForm.onsubmit = event => {
   const row = categoryList(categories,records,finance.orders).find(item => item.name === category);
   if (!row || !mapping.trim()) return categoryStatus('Choose a category and enter the marketplace category.');
   saveCategory({...row,mappings:{...row.mappings,[platform]:mapping.trim()}},'Marketplace mapping saved.');
+};
+const buyStages = {recommended:'Recommended',approved:'Approved',purchased:'Purchased',received:'Received',ready:'Ready to list'};
+function validateBuying(row) {
+  if (!row.buyStage || row.buyStage === 'recommended') return '';
+  if (!row.buySource.trim() || row.buyLimit === null) return 'Enter the supplier and approved maximum.';
+  if (row.buyStage === 'approved') return '';
+  if (row.buyPaid === null) return 'Enter the actual purchase cost.';
+  if (row.buyPaid > row.buyLimit) return 'Actual cost exceeds the approved maximum. Review the approval before saving.';
+  if (row.buyStage === 'purchased') return '';
+  if (!row.buyReceived) return 'Enter the receiving date.';
+  if (row.buyStage === 'ready' && (row.inspection !== 'pass' || row.photos !== 'yes' || inspectionFacts(row).length < 5)) {
+    return 'Complete the receiving inspection and record photos before marking ready to list.';
+  }
+  return '';
+}
+function openBuying(row) {
+  openEditor(row);
+  if (!fields.buyStage.value) {
+    fields.buyStage.value = 'recommended';
+    fields.buyLimit.value = row?.ceiling ?? '';
+  }
+  byId('buyEditor').open = true;
+}
+function renderBuying() {
+  const rows = records.filter(row => row.buyStage);
+  byId('buyingSummary').textContent = rows.length ? rows.length + ' items in the Buying Queue.' : 'No buying recommendations yet.';
+  const body = byId('buyingRows');
+  body.replaceChildren();
+  for (const row of rows) {
+    const tr = body.insertRow();
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = row.product;
+    button.onclick = () => openBuying(row);
+    tr.insertCell().append(button);
+    for (const value of [buyStages[row.buyStage],row.buySource,row.buyLimit == null ? '' : money.format(row.buyLimit),
+      row.buyPaid == null ? '' : money.format(row.buyPaid),row.buyReceived || row.buyArrival,row.sku]) {
+      tr.insertCell().textContent = value || '—';
+    }
+  }
+}
+byId('addBuy').onclick = () => openBuying();
+byId('mockBuy').hidden = !testMode;
+byId('mockBuy').onclick = () => {
+  const existing = records.find(row => row.id === 'mock-buy-appliance');
+  if (existing) return openBuying(existing);
+  const row = {id:'mock-buy-appliance',product:'[Mock] Whirlpool washer',category:'Appliances',platform:'Craigslist',
+    date:localDate(new Date()),buyStage:'recommended',buySource:'Mock Houston supplier',buyLimit:90,buyPaid:null,
+    asking:175,bay:'A-03',notes:'Simulated Houston pickup through Finance.'};
+  if (save([...records,row])) openBuying(row);
 };
 const localStatuses = {available:'Available',reserved:'Reserved',scheduled:'Pickup scheduled',pickedUp:'Picked up'};
 const houstonClock = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago',dateStyle:'short',timeStyle:'short',hourCycle:'h23'});
