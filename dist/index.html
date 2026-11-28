@@ -11,6 +11,10 @@
 <p>Use Test Mode to check how imported orders reach Inventory, Fulfillment, and Finance.</p>
 <div class="tools"><button id="seedEbayStock" type="button">Load sample inventory</button><button id="mockEbayMatched" type="button">Import matched order</button><button id="mockEbayUnmatched" type="button">Import unmatched order</button></div>
 <p id="ebayImportStatus" role="status"></p></section>
+<section id="houstonMock" hidden><h2>Houston washer handoff test</h2>
+<p>Follow one simulated washer from a vendor purchase to a reconciled Houston pickup. Use the linked workspaces to complete each step.</p>
+<button type="button" id="loadHoustonMock">Load washer and vendor</button>
+<p id="houstonMockStatus" role="status"></p><ol id="houstonMockSteps"></ol></section>
 <section id="sharedRecords"><h2>Shared records</h2>
 <p>Load the team’s saved records before making changes, then publish the section you updated.</p>
 <div class="tools"><label>Section <select id="sharedSection"></select></label><button id="sharedLoad" type="button" disabled>Load shared records</button><button id="sharedSave" type="button" disabled>Publish local changes</button></div><p role="status" id="sharedStatus">Checking access…</p></section>
@@ -239,6 +243,7 @@ function visibleRows() {
     });
 }
 function render() {
+  renderHoustonMock();
   renderVendors();
   renderDrop();
   renderLocalSales();
@@ -724,6 +729,7 @@ function renderFulfillment() {
     due + ' orders due today or overdue.' : 'No orders yet. Record a sale or load mock sales to test the queue.';
 }
 function renderFinance() {
+  renderHoustonMock();
   renderFulfillment();
   renderOperations();
   renderMarketplace();
@@ -1625,6 +1631,7 @@ function saveDrop(next) {
   catch { dropStatus('Could not save this drop draft.'); return; }
   drop = next;
   renderDrop();
+  renderHoustonMock();
   socialDropOptions();
   dropStatus('Drop draft saved.');
 }
@@ -1795,6 +1802,63 @@ vendorForm.onsubmit = event => {
   vendorStatus('Vendor saved.');
 };
 renderVendors();
+const houstonMockSku = 'TEST-HOUSTON-HANDOFF-WASHER';
+const houstonMockVendor = 'test-houston-handoff-vendor';
+function houstonHandoff(item,online,vendor,draft,order,payment) {
+  return [
+    ['Link the supplier and approve the purchase in Buying','#buying',
+      vendor && item?.vendorId === vendor.id && ['approved','purchased','received','ready'].includes(item.buyStage)],
+    ['Record the actual cost and receive the washer','#buying',
+      item?.buyPaid != null && Boolean(item.buyReceived) && ['received','ready'].includes(item.buyStage)],
+    ['Pass inspection, record photos, and mark ready to list','#buying',item?.buyStage === 'ready'],
+    ['Assign a bay and add the washer to a Found Drop','#foundDrops',item?.bay && draft.ids.includes(item.id)],
+    ['Place the Houston reservation and review the eBay listing in Operations','#operations',
+      ['reserved','scheduled','pickedUp'].includes(item?.localStatus)],
+    ['Close the duplicate eBay listing after review','#marketplaces',online?.listing === 'closed'],
+    ['Confirm the Houston pickup and record the linked order','#localSales',
+      item?.localStatus === 'pickedUp' && order?.fulfillment === 'pickedUp'],
+    ['Record and reconcile the payment','#finance',payment?.received > 0 && payment.balance === 0]
+  ];
+}
+function renderHoustonMock() {
+  if (!testMode) return;
+  const item = records.find(row => row.id === 'test-houston-handoff-local');
+  const online = records.find(row => row.id === 'test-houston-handoff-online');
+  const order = finance.orders.find(row => row.platform === 'Craigslist' && row.sku?.toUpperCase() === houstonMockSku &&
+    row.fulfillment === 'pickedUp');
+  const steps = houstonHandoff(item,online,vendors.find(row => row.id === houstonMockVendor),drop,order,order && reconcile(order));
+  byId('houstonMockSteps').replaceChildren(...steps.map(([label,url,done]) => {
+    const line = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = url;
+    link.textContent = label;
+    line.append(done ? 'Complete · ' : 'Pending · ',link);
+    return line;
+  }));
+}
+byId('houstonMock').hidden = !testMode;
+byId('loadHoustonMock').onclick = () => {
+  if (!testMode) return;
+  if (!vendors.some(row => row.id === houstonMockVendor)) {
+    const next = [...vendors,{id:houstonMockVendor,name:'[Mock] Houston Appliance Supplier',category:'Appliances',
+      location:'Houston, TX',terms:'Pay on pickup after inspection',status:'Active'}];
+    try { localStorage.setItem(vendorKey,JSON.stringify(next)); }
+    catch { byId('houstonMockStatus').textContent = 'Could not save the mock vendor.'; return; }
+    vendors = next;
+  }
+  const date = localDate(new Date());
+  const item = {sku:houstonMockSku,product:'[Mock] Houston handoff washer',category:'Appliances',
+    date,listedSince:date,asking:175,sold:null,active:null,price:null,cost:null,expenses:null,target:null};
+  const fixtures = [
+    {...item,id:'test-houston-handoff-local',platform:'Craigslist',buyStage:'recommended',buyLimit:90,
+      vendorId:houstonMockVendor},
+    {...item,id:'test-houston-handoff-online',platform:'eBay',listing:'active'}
+  ];
+  if (save([...records,...fixtures.filter(row => !records.some(item => item.id === row.id))])) {
+    byId('houstonMockStatus').textContent = 'Mock inventory and vendor ready. Start in Buying. To test a no-show, schedule a past pickup and look for the task in Operations.';
+  }
+};
+
 render();
 renderActivity();
 renderFinance();
