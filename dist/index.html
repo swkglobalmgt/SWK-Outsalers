@@ -103,7 +103,7 @@ main{padding:16px}.workspace-heading{gap:9px}
 <button id="addBuy" type="button">Add recommendation</button><button id="mockBuy" type="button" hidden>Load mock Houston appliance</button>
 <p id="buyingSummary" role="status"></p><div class="scroll" tabindex="0" aria-label="Buying queue"><table><thead><tr><th>Item</th><th>Stage</th><th>Source</th><th>Approved limit</th><th>Paid</th><th>Receiving</th><th>Inventory ID</th></tr></thead><tbody id="buyingRows"></tbody></table></div></section>
 <section class="agents" id="foundDrops"><h2>Found Drops</h2>
-<p>Pick inventory for a private customer-page preview.</p>
+<p>Pick inventory for a private customer-page preview.</p><p><a href="#emailCampaigns">Open Found Drop Campaign Queue</a></p>
 <form id="dropForm"><div class="fields">
 <label>Drop name<input name="title" required maxlength="100" value="Found Drop"></label>
 <label>Next drop teaser<input name="teaser" maxlength="160"></label>
@@ -186,6 +186,22 @@ main{padding:16px}.workspace-heading{gap:9px}
 <label>Order<select name="key" required></select></label><label>Payment or adjustment reference<input name="ref" required maxlength="100"></label>
 <label>Date received<input name="date" type="date" required></label><label>Net amount ($)<input name="amount" type="number" step=".01" required></label>
 </div><div class="actions"><button class="primary">Save transaction</button></div></form></details>
+<section aria-labelledby="paymentTitle">
+<h3 id="paymentTitle">Payments and Payouts</h3>
+<p>Accounting Manager owns payment review and refunds. Finance reconciles deposits. Local Sales confirms payment before releasing pickup orders.</p>
+<p>SWK direct sales use the planned Stripe checkout. Orders placed through a marketplace follow that channel’s checkout and payout process.</p>
+<a id="paymentTestLink">Open payment simulator in Test Mode</a>
+<div id="paymentPilot" hidden>
+<p>Browser test records only. Card, Klarna and Affirm are simulated. No payment, refund or email is sent.</p>
+<form id="paymentPilotForm"><div class="fields">
+<label>Mock order reference<input name="reference" maxlength="60" required></label>
+<label>Total ($)<input name="total" type="number" min=".01" max="1000000" step=".01" required></label>
+<label>Test payment method<select name="method"><option>Card</option><option>Klarna</option><option>Affirm</option></select></label>
+<label>Fulfillment<select name="fulfillment"><option>Shipping</option><option>Houston pickup</option></select></label>
+</div><button class="primary">Add mock checkout</button></form>
+<p id="paymentPilotStatus" role="status"></p>
+<div class="scroll" tabindex="0" aria-label="Simulated checkouts"><table><thead><tr><th>Order</th><th>Total</th><th>Method</th><th>Payment</th><th>Finance</th><th>Fulfillment</th><th>Customer follow-up</th><th>Next action</th></tr></thead><tbody id="paymentPilotRows"></tbody></table></div>
+</div></section>
 <p id="financeStatus" role="status"></p><div class="scroll" tabindex="0" aria-label="Reconciliation table"><table><thead><tr><th>Order</th><th>Expected</th><th>Received</th><th>Balance</th><th>Profit after costs</th><th>Status</th></tr></thead><tbody id="financeRows"></tbody></table></div></section><section class="agents" id="support"><h2>Support Queue</h2>
 <p>Track buyer questions, order issues, and returns. Enter the marketplace response deadline when one applies.</p>
 <details id="supportEditor"><summary>Add or edit a support case</summary><form id="supportForm"><div class="fields">
@@ -237,7 +253,7 @@ main{padding:16px}.workspace-heading{gap:9px}
 <p id="socialStatus" role="status"></p>
 <label>Calendar month <input id="socialMonth" type="month"></label>
 <div class="scroll" tabindex="0" aria-label="Social publishing calendar"><table><thead><tr><th>Post</th><th>Platform</th><th>Found Drop</th><th>Reviewer</th><th>Publish time</th><th>Status</th><th>Live link</th></tr></thead><tbody id="socialRows"></tbody></table></div>
-<p id="socialEmpty"></p></section><section id="emailCampaigns"><h2>Email Campaign Queue</h2><p>Prepare campaigns for opted-in customers. Scheduling here plans the send in Houston time.</p>
+<p id="socialEmpty"></p></section><section id="emailCampaigns"><h2>Found Drop Campaign Queue</h2><p>Prepare campaigns for opted-in customers. Scheduling here plans the send in Houston time.</p>
 <div class="tools"><button id="draftDropEmail" type="button">Draft from Found Drop</button><button id="previewCampaign" type="button">Preview email</button></div>
 <form id="campaignForm"><div class="fields">
 <label>Subject<input name="subject" required maxlength="160"></label><label>Audience<select name="audience"><option value="all">All email opt-ins</option><option value="houston">Houston pickup leads</option></select></label>
@@ -3182,5 +3198,93 @@ if (testMode && !alternateMock) {
     sharedStatus('Shared access is unavailable for this session. Browser records are available.');
     renderWorkspaceDirectory();
   });
+}
+const paymentTestLink = byId('paymentTestLink');
+const paymentPilot = byId('paymentPilot');
+paymentTestLink.hidden = testMode;
+const paymentTestUrl = new URL(location.href);
+paymentTestUrl.searchParams.set('mode','test');
+paymentTestUrl.hash = '#' + byId('paymentTitle').closest('.agents').id;
+paymentTestLink.href = paymentTestUrl.href;
+if (testMode) {
+  paymentPilot.hidden = false;
+  const pilotKey = storageKey('swk-payment-pilot-v1');
+  const pilotForm = byId('paymentPilotForm');
+  const pilotStatus = byId('paymentPilotStatus');
+  let checkouts = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(pilotKey));
+    if (Array.isArray(saved)) checkouts = saved;
+  } catch {
+    pilotStatus.textContent = 'Saved test checkouts could not be loaded.';
+  }
+  function saveCheckouts(next) {
+    try {
+      localStorage.setItem(pilotKey,JSON.stringify(next));
+    } catch {
+      pilotStatus.textContent = 'Test checkout changes could not be saved in this browser.';
+      return false;
+    }
+    checkouts = next;
+    renderCheckouts();
+    return true;
+  }
+  function renderCheckouts() {
+    const body = byId('paymentPilotRows');
+    body.replaceChildren();
+    for (const row of checkouts) {
+      const tr = body.insertRow();
+      const paid = row.payment === 'Paid';
+      const pickup = row.fulfillment === 'Houston pickup';
+      const reconciliation = row.payment === 'Refunded'
+        ? (row.deposit ? 'Refund adjustment due' : 'No deposit recorded')
+        : row.deposit ? 'Deposit reconciled' : paid ? 'Awaiting deposit' : '—';
+      const release = !pickup ? 'Shipping' : row.released ? 'Picked up' : paid ? 'Ready for pickup' : 'Hold for payment';
+      for (const value of [row.reference,money.format(row.cents / 100),row.method,row.payment,
+        reconciliation,release,paid ? 'Thank-you draft ready' : '—']) tr.insertCell().textContent = value;
+      const actions = tr.insertCell();
+      const action = (label,handler) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        button.onclick = handler;
+        actions.append(button,' ');
+      };
+      const update = (change,message) => {
+        if (saveCheckouts(checkouts.map(item => item === row ? {...row,...change} : item))) {
+          pilotStatus.textContent = row.reference + ' · ' + message;
+        }
+      };
+      if (row.payment === 'Awaiting payment') {
+        action('Simulate payment',() => update({payment:'Paid'},'Payment confirmed'));
+        action('Simulate failure',() => update({payment:'Failed'},'Payment failed'));
+      }
+      if (row.payment === 'Failed') action('Retry checkout',() => update({payment:'Awaiting payment'},'Awaiting payment'));
+      if (paid && !row.deposit) action('Reconcile deposit',() => update({deposit:true},'Deposit reconciled'));
+      if (paid && pickup && !row.released) action('Confirm pickup',() => update({released:true},'Pickup recorded'));
+      if (paid) action('Simulate refund',() => update({payment:'Refunded'},'Refund recorded'));
+      if (paid) action('Preview thank-you',() => {
+        pilotStatus.textContent = 'Thanks for shopping with ' + byId('storeName').textContent +
+          '! Your payment for order ' + row.reference + ' is confirmed.';
+      });
+    }
+  }
+  pilotForm.onsubmit = event => {
+    event.preventDefault();
+    const data = new FormData(pilotForm);
+    const reference = data.get('reference').trim();
+    const cents = Math.round(Number(data.get('total')) * 100);
+    if (!reference || cents < 1) return;
+    if (checkouts.some(row => row.reference.toLowerCase() === reference.toLowerCase())) {
+      pilotStatus.textContent = 'That test order reference is already in use.';
+      return;
+    }
+    if (saveCheckouts([...checkouts,{reference,cents,method:data.get('method'),fulfillment:data.get('fulfillment'),
+      payment:'Awaiting payment',deposit:false,released:false}])) {
+      pilotForm.reset();
+      pilotStatus.textContent = 'Mock checkout added.';
+    }
+  };
+  renderCheckouts();
 }
 </script></html>
