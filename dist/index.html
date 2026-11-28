@@ -81,7 +81,7 @@
 <div class="scroll" tabindex="0" aria-label="Operations tasks"><table><thead><tr><th>Task</th><th>Owner</th><th>Due</th><th>Record</th></tr></thead><tbody id="operationsRows"></tbody></table></div></section>
 <section class="agents" id="agents"><h2>Agents</h2><p>Run an agent on demand. Each uses this browser's watchlist and records its latest result below.</p><div class="agentgrid" id="agentgrid"></div><details><summary>Agent activity</summary><ol class="agentlog" id="agentlog"></ol><p id="noactivity">No runs yet.</p></details></section><section class="agents" id="localSales"><h2>Houston Local Sales</h2><p>Warehouse pickup by appointment in Houston, TX.</p>
 <button id="addLocal" type="button">Add local item</button><p id="localSummary" role="status"></p>
-<div class="scroll" tabindex="0" aria-label="Houston pickup inventory"><table><thead><tr><th>Item</th><th>Status</th><th>Bay</th><th>Dimensions</th><th>Asking</th><th>Pickup (Houston time)</th><th>Loading</th></tr></thead><tbody id="localRows"></tbody></table></div></section>
+<div class="scroll" tabindex="0" aria-label="Houston pickup inventory"><table><thead><tr><th>Item</th><th>Status</th><th>Bay</th><th>Dimensions</th><th>Asking</th><th>Pickup (Houston time)</th><th>Hold expires</th><th>Loading</th></tr></thead><tbody id="localRows"></tbody></table></div></section>
 <section class="agents" id="fulfillment"><h2>Fulfillment Queue</h2>
 <p>Every recorded order appears here. Select an order to update its deadline, tracking, status, or shipping cost.</p>
 <p id="fulfillmentSummary" role="status"></p>
@@ -175,7 +175,7 @@
 <details id="localEditor"><summary>Houston local sale</summary><div class="fields">
 <label>Local status<select name="localStatus"><option value="">—</option><option value="available">Available</option><option value="reserved">Reserved</option><option value="scheduled">Pickup scheduled</option><option value="pickedUp">Picked up</option></select></label>
 <label>Warehouse bay<input name="bay" maxlength="100"></label><label>Dimensions<input name="dimensions" maxlength="100"></label>
-<label>Loading requirements<input name="loading" maxlength="180"></label><label>Pickup appointment (Houston time)<input name="pickupAt" type="datetime-local"></label>
+<label>Loading requirements<input name="loading" maxlength="180"></label><label>Pickup appointment (Houston time)<input name="pickupAt" type="datetime-local"></label><label>Hold expires (Houston time)<input name="holdUntil" type="datetime-local"></label>
 </div></details><details><summary>Receiving inspection</summary><div class="fields">
 <label>Exact model or part number<input name="model" maxlength="140"></label>
 <label>Condition notes<input name="condition" maxlength="300"></label>
@@ -308,6 +308,8 @@ function openEditor(row) {
   form.reset();
   fields.buyStage.setCustomValidity('');
   fields.pickupAt.setCustomValidity('');
+  fields.holdUntil.setCustomValidity('');
+  fields.localStatus.setCustomValidity('');
   fields.sku.setCustomValidity('');
   fields.listedSince.setCustomValidity('');
   editing = row?.id ?? null;
@@ -349,6 +351,18 @@ form.onsubmit = event => {
     fields.pickupAt.reportValidity();
     return;
   }
+  const holdError = pickupHoldError(row,records,finance.orders);
+  if (holdError) {
+    byId('localEditor').open = true;
+    const field = row.localStatus === 'pickedUp' ? fields.localStatus : fields.holdUntil;
+    field.setCustomValidity(holdError);
+    field.reportValidity();
+    return;
+  }
+  if (row.localStatus === 'available') {
+    row.pickupAt = '';
+    row.holdUntil = '';
+  }
   if (row.localStatus === 'pickedUp') row.listing = 'sold';
   if (row.listing && !row.sku) {
     fields.sku.setCustomValidity('Enter an inventory ID to track the listing.');
@@ -382,11 +396,13 @@ form.onsubmit = event => {
     byId('inventory-run').focus({preventScroll:true});
   }
 };
-for (const field of [fields.sku,fields.listedSince,fields.listing,fields.localStatus,fields.pickupAt]) {
+for (const field of [fields.sku,fields.listedSince,fields.listing,fields.localStatus,fields.pickupAt,fields.holdUntil]) {
   field.addEventListener('input', () => {
     fields.sku.setCustomValidity('');
     fields.listedSince.setCustomValidity('');
     fields.pickupAt.setCustomValidity('');
+    fields.holdUntil.setCustomValidity('');
+    fields.localStatus.setCustomValidity('');
   });
 }
 form.addEventListener('input', () => fields.buyStage.setCustomValidity(''));
@@ -395,7 +411,7 @@ byId('cancel').onclick = () => editor.close();
 byId('remove').onclick = () => { if (confirm('Delete this observation?')) save(records.filter(row => row.id !== editing)); };
 for (const id of ['query','market','sort']) byId(id).addEventListener('input',render);
 byId('export').onclick = () => {
-  const columns = ['product','category','platform','date','sold','active','ratio','price','cost','expenses','target','profit','ceiling','source','notes','sku','listing','listedSince','asking','model','condition','defects','accessories','tested','photos','inspection','evidence','categoryRank','localStatus','bay','dimensions','loading','pickupAt','listingUrl','photoUrl','buyStage','buySource','buyLimit','buyPaid','buyArrival','buyReceived'];
+  const columns = ['product','category','platform','date','sold','active','ratio','price','cost','expenses','target','profit','ceiling','source','notes','sku','listing','listedSince','asking','model','condition','defects','accessories','tested','photos','inspection','evidence','categoryRank','localStatus','bay','dimensions','loading','pickupAt','holdUntil','listingUrl','photoUrl','buyStage','buySource','buyLimit','buyPaid','buyArrival','buyReceived'];
   const escape = value => {
     let cell = String(value ?? '');
     if (typeof value === 'string' && /^\s*[=+\-@]/.test(cell)) cell = "'"+cell;
@@ -575,7 +591,7 @@ const agents = [
     return {text:[
       rows.length + ' Houston warehouse items.',
       ...rows.map(row => [row.product,localStatuses[row.localStatus],row.bay,
-        missedPickup(row) ? 'Review missed pickup' : row.pickupAt?.replace('T',' ')].filter(Boolean).join(' · ')),
+        holdExpired(row) ? 'Review expired hold' : missedPickup(row) ? 'Review missed pickup' : row.pickupAt?.replace('T',' ')].filter(Boolean).join(' · ')),
       'Buyer message draft: Pickup is by appointment in Houston, TX. Please confirm your pickup time and let us know if you need loading assistance.'
     ].join('\n'),links:[['Local Sales','#localSales']]};
   }},
@@ -949,7 +965,9 @@ function operationsTasks(through) {
         add('Review online listing for Houston hold','Inventory & Repricing',listing,openEditor);
       }
     }
-    if (missedPickup(row)) add('Review missed Houston pickup','Local Sales & Warehouse Manager',row,openEditor,row.pickupAt.slice(0,10));
+    if (holdExpired(row)) add('Review expired Houston hold','Local Sales & Warehouse Manager',row,
+      openEditor,row.holdUntil.slice(0,10));
+    else if (missedPickup(row)) add('Review missed Houston pickup','Local Sales & Warehouse Manager',row,openEditor,row.pickupAt.slice(0,10));
     if (row.localStatus === 'pickedUp' && !finance.orders.some(order => order.sku?.toLowerCase() === row.sku?.toLowerCase() &&
         order.platform === row.platform && fulfillmentState(order) !== 'cancelled')) {
       add('Record local sale payment','Local Sales & Warehouse Manager',row,openLocalOrder);
@@ -1374,6 +1392,26 @@ byId('mockBuy').onclick = () => {
 };
 const localStatuses = {available:'Available',reserved:'Reserved',scheduled:'Pickup scheduled',pickedUp:'Picked up'};
 const houstonClock = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Chicago',dateStyle:'short',timeStyle:'short',hourCycle:'h23'});
+const houstonMinute = date => houstonClock.format(date).replace(' ','T');
+const hasPickupHold = row => ['reserved','scheduled'].includes(row.localStatus);
+function holdExpired(row,now = new Date()) {
+  return hasPickupHold(row) && Boolean(row.holdUntil) && row.holdUntil <= houstonMinute(now);
+}
+function pickupHoldError(row,inventory,orders,now = new Date()) {
+  if (hasPickupHold(row)) {
+    if (!row.holdUntil) return 'Enter a Houston-time hold expiration.';
+    if (row.pickupAt && row.holdUntil < row.pickupAt) return 'The hold must cover the pickup appointment.';
+  }
+  if (row.localStatus !== 'pickedUp') return '';
+  const sku = row.sku?.trim().toLowerCase();
+  const otherSale = sku && (inventory.some(item => item.id !== row.id && item.platform !== 'Craigslist' &&
+    item.sku?.toLowerCase() === sku && item.listing === 'sold') ||
+    orders.some(order => order.sku?.toLowerCase() === sku && order.platform !== 'Craigslist' &&
+      !['cancelled','pickup','scheduled','pickedUp'].includes(fulfillmentState(order))));
+  if (otherSale) return 'Pickup is blocked by an online sale. Resolve the conflict in Operations first.';
+  if (row.holdUntil && row.holdUntil <= houstonMinute(now)) return 'Extend the expired hold before confirming pickup.';
+  return '';
+}
 function missedPickup(row,now = new Date()) {
   return row.localStatus === 'scheduled' && Boolean(row.pickupAt) &&
     row.pickupAt < houstonClock.format(now).replace(' ','T');
@@ -1392,7 +1430,7 @@ function renderLocalSales() {
   const table = byId('localRows');
   table.replaceChildren();
   byId('localSummary').textContent = rows.length ? rows.length + ' warehouse items · ' +
-    rows.filter(row => missedPickup(row)).length + ' missed pickups to review.' : 'No Houston pickup inventory yet.';
+    rows.filter(row => holdExpired(row) || missedPickup(row)).length + ' holds or pickups to review.' : 'No Houston pickup inventory yet.';
   for (const row of rows) {
     const tr = table.insertRow();
     const button = document.createElement('button');
@@ -1401,7 +1439,7 @@ function renderLocalSales() {
     button.onclick = () => openEditor(row);
     tr.insertCell().append(button);
     for (const text of [localStatuses[row.localStatus],row.bay,row.dimensions,
-      row.asking == null ? '' : money.format(row.asking),row.pickupAt?.replace('T',' '),row.loading]) {
+      row.asking == null ? '' : money.format(row.asking),row.pickupAt?.replace('T',' '),row.holdUntil ? row.holdUntil.replace('T',' ') + (holdExpired(row) ? ' · Expired' : '') : '',row.loading]) {
       tr.insertCell().textContent = text || '—';
     }
   }
@@ -1785,7 +1823,7 @@ function renderDrop() {
       button.disabled = !testMode;
       button.onclick = () => {
         if (!testMode || dropStamp(row) !== 'HOUSTON PICKUP') return;
-        const next = records.map(item => item.id === row.id ? {...item,localStatus:'reserved'} : item);
+        const next = records.map(item => item.id === row.id ? {...item,localStatus:'reserved',holdUntil:houstonMinute(new Date(Date.now()+86400000))} : item);
         if (save(next)) dropStatus('Mock reservation sent to Local Sales. Review the online listing in Operations.');
       };
       card.append(button);
@@ -2031,6 +2069,7 @@ renderActivity();
 renderFinance();
 renderSupport();
 renderCustomers();
+setInterval(() => { renderLocalSales(); renderOperations(); },60000);
 const sharedSections = {
   vendors:{label:'Vendor directory',key:vendorKey,get:()=>vendors,set:value=>{vendors=value; renderVendors(); renderBuying();}},
   social:{label:'Social publishing queue',key:socialKey,get:()=>socialPosts,set:value=>{socialPosts=value; renderSocial();}},
