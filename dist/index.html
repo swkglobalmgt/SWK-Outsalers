@@ -1089,7 +1089,9 @@ const defaultCategories = [
   }),
   'Furniture','Appliances','Power Tools','Auto Parts','Jewelry','Toys','Electronics','Books','Candles',
   'Household Items',
-  ...['Kitchen','Bathroom','Dining','Bedrooms','Garage','Lawn'].map(area => 'Household Items / ' + area)
+  ...['Kitchen','Bathroom','Dining','Bedrooms','Garage','Lawn'].map(area => 'Household Items / ' + area),
+  'Appliances / Replacement Parts','Electronics / Office Equipment',
+  'Household Items / Lawn / Equipment','Sporting Goods','Electronics / Gaming','Crafts & Sewing'
 ];
 function categoryList(saved,observations,orders) {
   const byName = new Map(saved.map(row => [categoryName(row.name),row]));
