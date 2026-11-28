@@ -3,8 +3,10 @@
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
 .agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}</style>
 <header>SWK Outsalers</header><main>
-<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#marketplaces">Marketplaces</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><button id="loadDemo" type="button">Load mock sales</button><button class="primary" id="add">+ Add product</button></div></div>
+<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#marketplaces">Marketplaces</a><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><a id="modeSwitch">Test Mode</a><button class="primary" id="add">+ Add product</button></div></div>
 <p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
+<section id="testControls" hidden><h2>Test Mode</h2><p>Records here are simulated and stored separately from your business records.</p>
+<div class="tools"><label>Scenario <select id="scenario"><option value="cross">Cross-listed eBay sale</option><option value="cancel">Buyer cancellation</option><option value="return">Buyer return</option><option value="partial">Partial marketplace payout</option></select></label><button id="loadDemo" type="button">Load scenario</button></div><p id="scenarioStatus" role="status"></p></section>
 <div class="stats" id="stats"></div>
 <section><h2>Product watchlist</h2><div class="tools"><input id="query" type="search" placeholder="Search products or categories" aria-label="Search products or categories"><select id="market" aria-label="Filter by marketplace"><option value="">All marketplaces</option></select><select id="sort" aria-label="Sort records"><option value="date">Latest observation</option><option value="sold">Most 30-day sales</option><option value="ratio">Highest sales per active listing</option><option value="profit">Highest net profit</option></select><button id="export">Export CSV</button></div><div class="scroll" tabindex="0" aria-label="Watchlist table"><table><thead><tr><th>Product</th><th>Marketplace</th><th>Observed</th><th>Sold / 30d</th><th>Active</th><th>Sales / active</th><th>Sold price</th><th>Net profit</th><th>Max buy</th><th>Source</th><th>Record</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty"></p></section>
 <details><summary>Marketplace research links</summary><div class="links" id="links"></div><p>Use comparable listings with the same model, condition, and included accessories. Leave counts blank when the marketplace uses a different measure or keeps counts private.</p></details>
@@ -88,14 +90,25 @@ const byId = id => document.getElementById(id);
 const form = byId('entry');
 const fields = form.elements;
 const editor = byId('editor');
-const key = 'resale-observations-v1';
+const modeUrl = new URL(location.href);
+const testMode = modeUrl.searchParams.get('mode') === 'test';
+modeUrl.hash = '';
+if (testMode) modeUrl.searchParams.delete('mode');
+else modeUrl.searchParams.set('mode','test');
+byId('modeSwitch').href = modeUrl.href;
+byId('modeSwitch').textContent = testMode ? 'Back to business records' : 'Test Mode';
+byId('testControls').hidden = !testMode;
+const storageKey = name => testMode ? name + '-test' : name;
+const isLegacyMock = row => ['mock-swk-ebay','mock-swk-mercari','mock-swk-support'].includes(row.id) ||
+  row.key === JSON.stringify(['eBay','MOCK-1001']);
+const key = storageKey('resale-observations-v1');
 let records = [];
 let editing = null;
 function notify(message) {
   byId('notice').textContent = message;
   byId('notice').hidden = !message;
 }
-try { records = JSON.parse(localStorage.getItem(key) || '[]'); }
+try { records = JSON.parse(localStorage.getItem(key) || '[]').filter(row => testMode || !isLegacyMock(row)); }
 catch { notify('Saved entries could not be loaded.'); }
 for (const [marketplace,url] of Object.entries(marketplaces)) {
   for (const select of [fields.platform,byId('market')]) select.add(new Option(marketplace,marketplace));
@@ -256,7 +269,7 @@ byId('export').onclick = () => {
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
-const agentKey = 'resale-agent-activity-v1';
+const agentKey = storageKey('resale-agent-activity-v1');
 let activity = [];
 try { activity = JSON.parse(localStorage.getItem(agentKey) || '[]'); }
 catch { notify('Agent activity could not be loaded.'); }
@@ -509,10 +522,11 @@ function renderActivity() {
     return item;
   }));
 }
-const financeKey = 'resale-finance-v1';
+const financeKey = storageKey('resale-finance-v1');
 let finance = {orders:[],payouts:[]};
 const financeStatus = message => { byId('financeStatus').textContent = message; };
-try { finance = JSON.parse(localStorage.getItem(financeKey) || 'null') ?? finance; }
+try { finance = JSON.parse(localStorage.getItem(financeKey) || 'null') ?? finance;
+  if (!testMode) finance = {orders:finance.orders.filter(row => !isLegacyMock(row)),payouts:finance.payouts.filter(row => !isLegacyMock(row))}; }
 catch { financeStatus('Saved finance records could not be loaded.'); }
 const orderForm = byId('orderForm');
 const payoutForm = byId('payoutForm');
@@ -608,7 +622,7 @@ orderForm.onsubmit = event => {
   if (saveFinance({...finance,orders:[...finance.orders.filter(order => order.key !== row.key),row]},'Order saved.')) {
     orderForm.reset();
     orderForm.elements.date.value = localDate(new Date());
-    if (row.sku) {
+    if (row.sku && fulfillmentState(row) !== 'cancelled') {
       const sku = row.sku.toLowerCase();
       const next = records.map(item => item.listing === 'active' && item.platform === row.platform &&
         item.sku?.toLowerCase() === sku ? {...item,listing:'sold'} : item);
@@ -637,11 +651,11 @@ payoutForm.onsubmit = event => {
     payoutForm.elements.amount.value = '';
   }
 };
-const supportKey = 'resale-support-v1';
+const supportKey = storageKey('resale-support-v1');
 let supportCases = [];
 let editingCase = null;
 const supportStatus = message => { byId('supportStatus').textContent = message; };
-try { supportCases = JSON.parse(localStorage.getItem(supportKey) || '[]'); }
+try { supportCases = JSON.parse(localStorage.getItem(supportKey) || '[]').filter(row => testMode || !isLegacyMock(row)); }
 catch { supportStatus('Saved support cases could not be loaded.'); }
 const supportForm = byId('supportForm');
 for (const platform of Object.keys(marketplaces)) supportForm.elements.platform.add(new Option(platform,platform));
@@ -730,6 +744,11 @@ function operationsTasks(through) {
     if (['pack','pickup','scheduled'].includes(state) && (!order.fulfillBy || order.fulfillBy <= through)) {
       const title = !order.fulfillBy ? 'Set fulfillment deadline' : state === 'pack' ? 'Prepare shipment' : 'Coordinate pickup';
       add(title,'Listings & Fulfillment',order,editOrder,order.fulfillBy);
+    }
+    if (state === 'cancelled' && order.sku) {
+      const listing = records.find(row => row.listing === 'sold' && row.platform === order.platform &&
+        row.sku?.toLowerCase() === order.sku.toLowerCase());
+      if (listing) add('Review cancelled item for relisting','Inventory & Repricing',listing,openEditor);
     }
     const {balance,status} = reconcile(order);
     if (balance !== 0) add(status,'Finance & Payout Reconciliation',order,editOrder);
@@ -863,31 +882,42 @@ function renderMarketplace() {
   }));
 }
 byId('loadDemo').onclick = () => {
-  const sku = 'MOCK-SWK-DRILL-01';
+  if (!testMode) return;
+  const scenario = byId('scenario').value;
   const date = localDate(new Date());
-  const product = '[Mock] DeWalt drill kit';
-  const demoOrder = 'MOCK-1001';
-  const orderKey = JSON.stringify(['eBay',demoOrder]);
+  const examples = {
+    cross:{product:'DeWalt drill kit',model:'DCD771C2',order:'TEST-CROSS-1001',payout:4500,scenarioText:'Check Fulfillment and the Mercari listing to close.'},
+    cancel:{product:'Makita compact drill',model:'XFD13',order:'TEST-CANCEL-1002',refunds:4500,scenarioText:'The cancelled order has no shipment task. Review its inventory before relisting.'},
+    return:{product:'Bosch impact driver',model:'GDR18V',order:'TEST-RETURN-1003',refunds:4500,payout:4500,scenarioText:'Review the return case, refund adjustment, and inspection hold.'},
+    partial:{product:'Milwaukee cordless drill',model:'2801-20',order:'TEST-PARTIAL-1004',payout:2500,scenarioText:'Record a final $20.00 payout to reconcile the order.'}
+  };
+  const sample = examples[scenario];
+  const sku = 'TEST-SWK-' + scenario.toUpperCase();
+  const product = '[Mock] ' + sample.product;
+  const orderKey = JSON.stringify(['eBay',sample.order]);
   const base = {sku,product,category:'Tools',date,listedSince:date,sold:24,active:18,price:60,
     cost:20,expenses:15,target:25,asking:65,source:'',notes:'Simulated inventory and sale.',
-    model:'DCD771C2',condition:'Used, working',defects:'Light scuffs',accessories:'Battery and charger',
-    tested:'Drill and charger tested',photos:'yes',inspection:'pass'};
-  const addMissing = (current,samples,match) => [...current,...samples.filter(sample =>
-    !current.some(row => match(row,sample)))];
+    model:sample.model,condition:'Used, working',defects:'Light scuffs',accessories:'Battery and charger',
+    tested:'Tool and charger tested',photos:'yes',inspection:'pass'};
+  const addMissing = (current,samples,match) => [...current,...samples.filter(entry => !current.some(row => match(row,entry)))];
   const nextRecords = addMissing(records,[
-    {...base,id:'mock-swk-ebay',platform:'eBay',listing:'sold'},
-    {...base,id:'mock-swk-mercari',platform:'Mercari',listing:'active'}
+    {...base,id:sku+'-ebay',platform:'eBay',listing:scenario==='return' ? 'closed' : 'sold'},
+    ...(scenario==='cross' ? [{...base,id:sku+'-mercari',platform:'Mercari',listing:'active'}] : []),
+    ...(scenario==='return' ? [{...base,id:sku+'-returned',platform:'eBay',listing:'',
+      inspection:'hold',tested:'Returned item requires retest',inspectedAt:new Date().toISOString()}] : [])
   ],(a,b) => a.id === b.id);
+  const payouts = sample.payout ? [{key:orderKey,ref:'TEST-PAYOUT-1',date,amount:sample.payout}] : [];
+  if (scenario === 'return') payouts.push({key:orderKey,ref:'TEST-REFUND-1',date,amount:-4500});
   const nextFinance = {
-    orders:addMissing(finance.orders,[{key:orderKey,platform:'eBay',order:demoOrder,product,sku,
-      category:'Tools',date,fulfillBy:date,fulfillment:'pack',gross:6000,cost:2000,fees:1000,withheld:500,shipping:0,refunds:0,target:2500}],
+    orders:addMissing(finance.orders,[{key:orderKey,platform:'eBay',order:sample.order,product,sku,
+      category:'Tools',date,fulfillBy:date,fulfillment:{cancel:'cancelled',return:'delivered'}[scenario] ?? 'pack',
+      gross:6000,cost:2000,fees:1000,withheld:500,shipping:0,refunds:sample.refunds ?? 0,target:2500}],
       (a,b) => a.key === b.key),
-    payouts:addMissing(finance.payouts,[{key:orderKey,ref:'MOCK-PAYOUT-1',date,amount:4500}],
-      (a,b) => a.key === b.key && a.ref === b.ref)
+    payouts:addMissing(finance.payouts,payouts,(a,b) => a.key === b.key && a.ref === b.ref)
   };
-  const nextCases = addMissing(supportCases,[{id:'mock-swk-support',sku,product,platform:'eBay',order:demoOrder,
-    type:'shipping',state:'open',deadline:date,tracking:'',refund:null,
-    message:'When will my drill ship?',facts:'I’ll confirm the dispatch date after checking the order.'}],
+  const nextCases = addMissing(supportCases,scenario === 'return' ? [{id:sku+'-support',sku,product,platform:'eBay',order:sample.order,
+    type:'return',state:'open',deadline:date,tracking:'MOCK-RETURN-TRACKING',refund:4500,
+    message:'The drill was returned and the refund was issued.',facts:'The return was received and is pending inspection.'}] : [],
     (a,b) => a.id === b.id);
   try {
     localStorage.setItem(key,JSON.stringify(nextRecords));
@@ -896,6 +926,7 @@ byId('loadDemo').onclick = () => {
     finance = nextFinance;
     localStorage.setItem(supportKey,JSON.stringify(nextCases));
     supportCases = nextCases;
+    byId('scenarioStatus').textContent = 'Scenario ready. ' + sample.scenarioText;
     notify('');
   } catch { notify('Some mock records could not be saved. You can retry without duplicating saved examples.'); }
   render();
