@@ -3,12 +3,15 @@
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#14213a;font:16px system-ui,sans-serif}header{background:#12213a;color:#fff;padding:18px max(5%,calc((100% - 1200px)/2));font-weight:800;letter-spacing:.14em}main{max-width:1260px;margin:auto;padding:32px 24px}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:0}p{color:#4b5770;line-height:1.5}.top,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin:24px 0}.card,section,details{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px}.card strong{display:block;font-size:1.8rem;margin-top:6px}.card span,label{font-size:.9rem;color:#41516a}button,input,select{font:inherit;border-radius:9px;padding:10px;border:1px solid #aab7ca;background:white;color:inherit;min-width:0}button{cursor:pointer;font-weight:650}.primary{background:#174cc7;color:white;border-color:#174cc7}.tools{justify-content:flex-start;margin-bottom:16px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #e2e8f0}th{color:#41516a;font-size:.875rem;background:#f1f5fa}td small{display:block;color:#4b5770}td button{padding:5px 9px}.positive{color:#126344}details{margin-top:16px}summary{cursor:pointer;font-weight:750}.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}a{color:#174bb8}dialog{border:1px solid #dce3ed;border-radius:16px;width:min(640px,94vw);color:inherit;max-height:90vh}dialog::backdrop{background:#101a32aa}form{padding:8px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}.fields label{display:grid;gap:5px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}#notice{color:#982831}h2{margin:0 0 14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4c75de;outline-offset:2px}
 .agents{margin-top:22px}.agentgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}.agentgrid h3{margin:0}.agentgrid p{margin:.6rem 0}.agentgrid label{display:block}.agentgrid select{display:block;width:100%;margin:.4rem 0}.agentresult{white-space:pre-wrap;overflow-wrap:anywhere}.agentlog{padding-left:22px}.agentlog li{margin:.4rem 0}textarea{font:inherit;color:inherit;border:1px solid #aab7ca;border-radius:9px;padding:10px;resize:vertical}</style>
 <header>SWK Outsalers</header><main>
-<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><button id="loadDemo" type="button">Load mock sales</button><button class="primary" id="add">+ Add product</button></div></div>
+<div class="top"><div><h1>Demand dashboard</h1><p>Compare demand, competition, and profit before you buy.</p></div><div class="tools"><a href="#operations">Operations</a><a href="#agents">Agents</a><a href="#fulfillment">Fulfillment</a><button id="loadDemo" type="button">Load mock sales</button><button class="primary" id="add">+ Add product</button></div></div>
 <p>Manual tracking · Entries are saved in this browser. Export a CSV to keep a copy.</p><p id="notice" role="alert" hidden></p>
 <div class="stats" id="stats"></div>
 <section><h2>Product watchlist</h2><div class="tools"><input id="query" type="search" placeholder="Search products or categories" aria-label="Search products or categories"><select id="market" aria-label="Filter by marketplace"><option value="">All marketplaces</option></select><select id="sort" aria-label="Sort records"><option value="date">Latest observation</option><option value="sold">Most 30-day sales</option><option value="ratio">Highest sales per active listing</option><option value="profit">Highest net profit</option></select><button id="export">Export CSV</button></div><div class="scroll" tabindex="0" aria-label="Watchlist table"><table><thead><tr><th>Product</th><th>Marketplace</th><th>Observed</th><th>Sold / 30d</th><th>Active</th><th>Sales / active</th><th>Sold price</th><th>Net profit</th><th>Max buy</th><th>Source</th><th>Record</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty"></p></section>
 <details><summary>Marketplace research links</summary><div class="links" id="links"></div><p>Use comparable listings with the same model, condition, and included accessories. Leave counts blank when the marketplace uses a different measure or keeps counts private.</p></details>
 <details><summary>How the dashboard calculates profit and demand</summary><p>Net profit is the typical sale price minus acquisition cost, fees, seller-paid shipping, and other costs you enter. Max buy subtracts your target profit instead of acquisition cost. Sales per active listing divides observed 30-day sales by the current active count. It can exceed 1 and is unavailable when the active count is zero or unknown. Each row is a dated observation.</p></details>
+<section class="agents" id="operations"><h2>Operations Queue</h2>
+<p id="operationsSummary" role="status"></p>
+<div class="scroll" tabindex="0" aria-label="Operations tasks"><table><thead><tr><th>Task</th><th>Owner</th><th>Due</th><th>Record</th></tr></thead><tbody id="operationsRows"></tbody></table></div></section>
 <section class="agents" id="agents"><h2>Agents</h2><p>Run an agent on demand. Each uses this browser's watchlist and records its latest result below.</p><div class="agentgrid" id="agentgrid"></div><details><summary>Agent activity</summary><ol class="agentlog" id="agentlog"></ol><p id="noactivity">No runs yet.</p></details></section><section class="agents" id="fulfillment"><h2>Fulfillment Queue</h2>
 <p>Every recorded order appears here. Select an order to update its deadline, tracking, status, or shipping cost.</p>
 <p id="fulfillmentSummary" role="status"></p>
@@ -154,6 +157,7 @@ function render() {
   byId('empty').textContent = rows.length ? '' : records.length ? 'No products match these filters.' : 'Your watchlist is empty. Add a product and record your first market observation.';
   byId('export').disabled = !rows.length;
   refreshAgentOptions();
+  renderOperations();
   const profit = rows.map(row => row.profit).filter(value => value !== null);
   byId('stats').replaceChildren(...[
     ['Observations',rows.length],['Marketplaces represented',new Set(rows.map(row=>row.platform)).size],
@@ -410,10 +414,11 @@ const agents = [
     const rows = [...latest.values()].map(row => ({...row,...measures(row)}));
     const qualified = rows.filter(row => row.profit !== null && row.target !== null && row.profit >= row.target && row.sold > 0)
       .sort((a,b) => b.profit-a.profit);
-    return {text:[rows.length + ' current marketplace observations.',
+    return {text:[currentOperations().length + ' tasks in the Operations Queue.',
+      rows.length + ' current marketplace observations.',
       rows.filter(row => row.profit === null || row.target === null || row.sold === null).length + ' need sales or cost inputs.',
       qualified.length ? 'Top candidates by projected profit:' : 'No candidates have both recorded sales and profit at target.',
-      ...qualified.slice(0,5).map(row => row.product+' · '+row.platform+' · '+money.format(row.profit))].join('\n')};
+      ...qualified.slice(0,5).map(row => row.product+' · '+row.platform+' · '+money.format(row.profit))].join('\n'),links:[['Operations Queue','#operations']]};
   }}
 ];
 const agentCards = agents.map(agent => {
@@ -555,6 +560,7 @@ function renderFulfillment() {
 }
 function renderFinance() {
   renderFulfillment();
+  renderOperations();
   const selected = payoutForm.elements.key.value;
   payoutForm.elements.key.replaceChildren(...finance.orders.map(row =>
     new Option(row.platform + ' · ' + row.order + ' · ' + row.product,row.key)));
@@ -663,6 +669,14 @@ function supportReply(row) {
     ...(inspected?.inspection === 'pass' ? inspectionFacts(inspected) : [])].filter(Boolean);
   return [[reply,...facts].join('\n'), row.state === 'resolved' ? 'Case resolved. Review before reopening.' : action];
 }
+function editSupportCase(row) {
+  editingCase = row.id;
+  for (const field of supportForm.querySelectorAll('[name]')) {
+    field.value = field.name === 'refund' && row.refund !== null ? (row.refund/100).toFixed(2) : row[field.name] ?? '';
+  }
+  byId('supportEditor').open = true;
+  supportForm.elements.product.focus();
+}
 function renderSupport() {
   const body = byId('supportRows');
   body.replaceChildren();
@@ -671,20 +685,14 @@ function renderSupport() {
     const tr = body.insertRow();
     const edit = document.createElement('button');
     edit.textContent = row.product + ' · ' + row.platform;
-    edit.onclick = () => {
-      editingCase = row.id;
-      for (const field of supportForm.querySelectorAll('[name]')) {
-        field.value = field.name === 'refund' && row.refund !== null ? (row.refund/100).toFixed(2) : row[field.name] ?? '';
-      }
-      byId('supportEditor').open = true;
-      supportForm.elements.product.focus();
-    };
+    edit.onclick = () => editSupportCase(row);
     tr.insertCell().append(edit);
     const overdue = row.state !== 'resolved' && row.deadline && row.deadline < localDate(new Date());
     for (const value of [row.order,labels[row.state],row.deadline && row.deadline + (overdue ? ' · Overdue' : ''),
       row.tracking,row.refund === null ? '' : dollars(row.refund)]) tr.insertCell().textContent = value || '—';
   }
   refreshAgentOptions();
+  renderOperations();
 }
 byId('newSupport').onclick = () => {
   editingCase = null;
@@ -707,6 +715,66 @@ supportForm.onsubmit = event => {
   renderSupport();
   supportStatus('Case saved. Run Customer Service & Returns to review it.');
 };
+function operationsTasks(through) {
+  const tasks = [];
+  const add = (title,owner,row,open,due = '') => tasks.push({title,owner,row,open,due});
+  for (const order of finance.orders) {
+    const state = fulfillmentState(order);
+    if (['pack','pickup','scheduled'].includes(state) && (!order.fulfillBy || order.fulfillBy <= through)) {
+      const title = !order.fulfillBy ? 'Set fulfillment deadline' : state === 'pack' ? 'Prepare shipment' : 'Coordinate pickup';
+      add(title,'Listings & Fulfillment',order,editOrder,order.fulfillBy);
+    }
+    const {balance,status} = reconcile(order);
+    if (balance !== 0) add(status,'Finance & Payout Reconciliation',order,editOrder);
+  }
+  const sold = new Set(records.filter(row => row.sku && row.listing === 'sold').map(row => row.sku.toLowerCase()));
+  const inspectedIds = new Set();
+  for (const row of records) {
+    if (!row.sku || sold.has(row.sku.toLowerCase())) {
+      if (row.sku && row.listing === 'active') add('Close listing for sold item','Inventory & Repricing',row,openEditor);
+      continue;
+    }
+    const sku = row.sku.toLowerCase();
+    if (inspectedIds.has(sku) || row.listing === 'closed') continue;
+    inspectedIds.add(sku);
+    const inspected = inspectionFor(row);
+    if (inspected.inspection !== 'pass' || inspectionFacts(inspected).length < 5 || inspected.photos !== 'yes') {
+      add(inspected.inspection === 'hold' ? 'Review inspection hold' : 'Complete inspection',
+        'Receiving & Quality Control',inspected,openEditor);
+    }
+  }
+  for (const row of supportCases) {
+    if (row.state === 'resolved' || (row.deadline && row.deadline > through)) continue;
+    if (row.deadline || row.state === 'open') add('Review buyer case','Customer Service & Returns',row,editSupportCase,row.deadline);
+  }
+  return tasks.sort((a,b) => (a.due || '9999').localeCompare(b.due || '9999'));
+}
+function currentOperations() {
+  const now = new Date();
+  const tomorrow = new Date(now);
+  tomorrow.setDate(now.getDate() + 1);
+  return operationsTasks(localDate(tomorrow));
+}
+function renderOperations() {
+  const tasks = currentOperations();
+  const today = localDate(new Date());
+  byId('operationsSummary').textContent = tasks.length ?
+    tasks.length + ' open tasks · ' + tasks.filter(task => task.due && task.due < today).length + ' overdue.' :
+    'No tasks need attention.';
+  const body = byId('operationsRows');
+  body.replaceChildren();
+  for (const task of tasks) {
+    const tr = body.insertRow();
+    for (const value of [task.title,task.owner,task.due ? task.due + (task.due < today ? ' · Overdue' : '') : '—']) {
+      tr.insertCell().textContent = value;
+    }
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = [task.row.product,task.row.platform,task.row.order].filter(Boolean).join(' · ');
+    button.onclick = () => task.open(task.row);
+    tr.insertCell().append(button);
+  }
+}
 byId('loadDemo').onclick = () => {
   const sku = 'MOCK-SWK-DRILL-01';
   const date = localDate(new Date());
