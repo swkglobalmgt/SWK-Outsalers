@@ -99,3 +99,31 @@ assert.equal((await request('finance?store=qa-store', 'qa-owner')).data.records,
 assert.deepEqual((await request('inventory/history?store=qa-store', 'qa-staff')).data.history.map(row => row.actor), ['qa-staff']);
 assert.equal((await request('inventory?store=qa-store','qa-staff')).data.records[0].product, 'Other store washer');
 console.log('PASS: concurrent hold and sale, duplicate protection, payout reconciliation, task handoff, and store isolation.');
+
+const qaFinance = 'finance?store=qa-store';
+const payroll = 'commission-payroll?store=qa-store';
+const qaSale = {...order,cost:5001,shipping:0};
+const split = [
+  {staff:'qa-owner@example.test',share:5000},
+  {staff:'qa-staff@example.test',share:5000}
+];
+const draft = {key:qaSale.key,action:'calculate',revision:0,rate:2500,period:'2026-11',splits:split};
+assert.equal((await change(qaFinance,'qa-owner',qaSale.key,null,qaSale)).status,200);
+assert.equal((await request(payroll,'qa-owner','POST',draft)).status,409);
+const payment = {key:qaSale.key,ref:'mock-deposit',amount:9000};
+assert.equal((await change(qaFinance,'qa-owner',JSON.stringify(['payout',payment.key,payment.ref]),null,payment)).status,200);
+assert.equal((await request(payroll,'qa-owner','POST',{...draft,splits:[split[0]]})).status,400);
+assert.equal((await request(payroll,'qa-staff','POST',draft)).status,403);
+assert.equal((await request(payroll,'qa-owner','POST',draft)).status,200);
+assert.deepEqual((await request(payroll,'qa-owner')).data.entries[0].splits.map(row=>row.amount),[500,500]);
+assert.equal((await request(payroll,'qa-owner','POST',{key:qaSale.key,action:'approve',revision:1})).status,200);
+assert.equal((await request(payroll,'qa-owner','POST',{...draft,rate:5000,revision:2})).status,409);
+assert.equal((await request(payroll,'qa-owner','POST',{key:qaSale.key,action:'mark-paid',revision:2})).status,200);
+assert.equal((await request(payroll,'qa-owner','POST',{key:qaSale.key,action:'adjust',revision:3,
+  staff:split[0].staff,amount:-125,period:'2026-12',reason:'Mock refund adjustment'})).status,200);
+const statement = (await request(payroll,'qa-owner')).data.entries[0];
+assert.equal(statement.status,'Paid (simulated)');
+assert.equal(statement.adjustments[0].amount,-125);
+assert.equal(statement.history.length,4);
+assert.equal((await request('commission-payroll')).status,403);
+console.log('PASS: payroll payment gate, splits, rule snapshot, approval, simulated payment, adjustments and access.');

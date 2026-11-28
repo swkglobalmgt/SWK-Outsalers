@@ -310,6 +310,83 @@ function purchaseThanks(finance,customers,storeName) {
   }
   return [...drafts.values()];
 }
+function commissionSnapshot(order,payouts,rate,splits) {
+  const received = payouts.filter(row => row.key === order.key).reduce((total,row) => total + row.amount,0);
+  const expected = order.gross - (order.fees ?? 0) - (order.withheld ?? 0) - (order.refunds ?? 0);
+  if (order.fulfillment === 'cancelled' || order.csvFeesPending || !Number.isSafeInteger(order.cost) ||
+      received !== expected || received <= 0) return null;
+  const profit = received-order.cost-(order.shipping ?? 0);
+  const total = Math.round(Math.max(0,profit)*rate/10000);
+  const allocations = splits.map(row => ({...row,amount:Math.floor(total*row.share/10000),
+    remainder:total*row.share%10000}));
+  const remaining = total-allocations.reduce((sum,row)=>sum+row.amount,0);
+  for (const row of [...allocations].sort((a,b)=>b.remainder-a.remainder).slice(0,remaining)) row.amount++;
+  return {profit,total,rate,splits:allocations.map(({remainder,...row})=>row)};
+}
+async function payrollEndpoint(request,env,url,store,role,settings) {
+  if (!['owner','finance'].includes(role)) return json({error:'This workspace is restricted to Finance.'},403);
+  if (!store) return json({error:'Commission Payroll is available in private test stores for now.'},403);
+  const db = env.DB;
+  const prefix = scopedSection(store,'commission:');
+  const financeKey = scopedSection(store,'finance');
+  const result = await db.prepare('SELECT section,revision,payload FROM shared_records WHERE section=? OR substr(section,1,?)=?')
+    .bind(financeKey,prefix.length,prefix).all();
+  const rows = result.results;
+  const financeRow = rows.find(row=>row.section===financeKey);
+  const finance = JSON.parse(financeRow?.payload ?? '{"orders":[],"payouts":[]}');
+  const entries = rows.filter(row=>row.section.startsWith(prefix)).map(row=>({...JSON.parse(row.payload),revision:row.revision}));
+  if (request.method === 'GET') return json({entries,orders:finance.orders.map(order=>({
+    key:order.key,label:[order.platform,order.order,order.product].filter(Boolean).join(' · ')
+  })),members:settings?.members.map(row=>row.email) ?? []});
+  if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin ||
+      !request.headers.get('Content-Type')?.startsWith('application/json')) return json({error:'Submit from the dashboard.'},403);
+  const raw = await request.text();
+  if (raw.length > 12000) return json({error:'Request is too large.'},413);
+  let change;
+  try { change = JSON.parse(raw); } catch { return json({error:'Invalid commission request.'},400); }
+  const {key,action,revision} = change ?? {};
+  if (typeof key !== 'string' || !key || key.length > 500 || !Number.isSafeInteger(revision)) return json({error:'Choose an order.'},400);
+  const current = entries.find(row=>row.key===key);
+  if ((current?.revision ?? 0) !== revision) return json({error:'This commission changed. Refresh and retry.'},409);
+  const actor = identity(request);
+  const at = new Date().toISOString();
+  let next;
+  if (action === 'calculate') {
+    if (current && current.status !== 'Pending') return json({error:'Use an adjustment for approved or paid commissions.'},409);
+    const {rate,splits,period} = change;
+    if (!Number.isInteger(rate) || rate < 0 || rate > 10000 || !/^\d{4}-(0[1-9]|1[0-2])$/.test(period || '') ||
+        !Array.isArray(splits) || !splits.length || splits.length > 20 ||
+        splits.some(row=>!row || typeof row.staff !== 'string' || !row.staff.trim() || row.staff.length>254 ||
+          (settings && !settings.members.some(member=>member.email === row.staff)) ||
+          !Number.isInteger(row.share) || row.share <= 0) ||
+        new Set(splits.map(row=>row.staff.toLowerCase())).size !== splits.length ||
+        splits.reduce((sum,row)=>sum+row.share,0)!==10000) return json({error:'Enter a rate, month and distinct staff splits totaling 100%.'},400);
+    const order = finance.orders.find(row=>row.key===key);
+    const snapshot = order && commissionSnapshot(order,finance.payouts,rate,splits);
+    if (!snapshot) return json({error:'The sale needs a reconciled positive payment and a recorded item cost.'},409);
+    next = {key,order:order.order || key,period,status:'Pending',...snapshot,adjustments:current?.adjustments ?? []};
+  } else if (action === 'approve' && current?.status === 'Pending') {
+    const order = finance.orders.find(row=>row.key===key);
+    const snapshot = order && commissionSnapshot(order,finance.payouts,current.rate,current.splits);
+    if (!snapshot || snapshot.profit !== current.profit) return json({error:'Order profit changed. Recalculate before approval.'},409);
+    next = {...current,status:'Approved'};
+  } else if (action === 'mark-paid' && current?.status === 'Approved') {
+    next = {...current,status:'Paid (simulated)'};
+  } else if (action === 'adjust' && current && current.status !== 'Pending') {
+    const {staff,amount,reason,period} = change;
+    if (!current.splits.some(row=>row.staff===staff) || !Number.isSafeInteger(amount) || !amount ||
+        Math.abs(amount)>100000000 || typeof reason !== 'string' || !reason.trim() || reason.length > 300 ||
+        !/^\d{4}-(0[1-9]|1[0-2])$/.test(period || '')) return json({error:'Enter a signed adjustment, pay month, and reason for credited staff.'},400);
+    next = {...current,adjustments:[...current.adjustments,{staff,amount,reason:reason.trim(),period,actor,at}]};
+  } else return json({error:'This payroll action is unavailable at the current stage.'},409);
+  const {revision:ignored,...record} = next;
+  const payload = JSON.stringify({...record,history:[...(current?.history ?? []),{action,actor,at}]});
+  const statement = writeSection(db,{store,section:'commission:'+key,current,revision:revision+1,payload,event:null,
+    financeRevision:['calculate','approve'].includes(action) ? (financeRow?.revision ?? 0) : null});
+  if (!(await statement.run()).meta.changes) return json({error:'This commission changed. Refresh and retry.'},409);
+  return json({saved:true});
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -336,6 +413,10 @@ export default {
       if (extra.length || (action && (action !== 'history' || !patchable(section)))) return json({error:'Not found'},404);
       if (section === 'session' && request.method === 'GET') return json({role,store:storeId,sections:permissions[role],platformOwner:platformOwner(request,env),
         settings:settings ? {name:settings.name,location:settings.location,timeZone:settings.timeZone,channels:settings.channels,fulfillment:settings.fulfillment} : null});
+      if (section === 'commission-payroll' && !action) {
+        if (!env.DB) return json({error:'Shared database is not available.'},503);
+        return await payrollEndpoint(request,env,url,store,role,settings);
+      }
       if (section === 'purchase-thanks' && !action) {
         if (!['owner','support'].includes(role)) return json({error:'This queue is outside your role.'},403);
         if (request.method !== 'GET') return json({error:'Method not allowed'},405);
